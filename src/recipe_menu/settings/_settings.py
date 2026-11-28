@@ -58,10 +58,12 @@ def _check_dishes(dishes: object) -> None:
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    """The settings of a data folder: language, meals of each day, servings, and dishes.
+    """The settings of a data folder: language, meals of each day, servings, dishes, and editor.
 
-    ``Settings()`` gives the defaults. Two settings are equal when their four fields are equal,
+    ``Settings()`` gives the defaults. Two settings are equal when their five fields are equal,
     and a ``Settings`` is hashable.
+
+    The mock leaves out the constructor's checks.
 
     Attributes:
         language: The language of the commands when the command line has no ``--lang``, or
@@ -72,6 +74,8 @@ class Settings:
             ``MAX_SERVINGS``, which are 1 and 100. Not a ``bool``.
         dishes: The number of dishes of breakfast, lunch, and dinner, in the order of ``Meal``:
             exactly three whole numbers from 1 to 10, none a ``bool``.
+        editor: The program that ``edit`` opens a recipe in, then its options: at least one
+            ``str``. The first is not empty, and none holds U+0000.
 
     Raises:
         TypeError: ``language`` is neither a ``Lang`` nor ``None``, such as the text ``"zh"``.
@@ -83,19 +87,22 @@ class Settings:
             that is a ``bool``.
         ValueError: ``dishes`` does not hold exactly three items, or it holds a number less than
             1 or more than 10.
+        TypeError: ``editor`` is not a tuple, or it holds an item that is not a ``str``.
+        ValueError: ``editor`` is empty, its first item is empty, or an item holds U+0000.
     """
 
     language: Lang | None = None
     meals: tuple[Meal, ...] = (Meal.LUNCH, Meal.DINNER)
     servings: int = 2
     dishes: tuple[int, int, int] = (1, 1, 1)
+    editor: tuple[str, ...] = ("notepad",)
 
     def __post_init__(self) -> None:
         """Checks the fields.
 
         Raises:
             TypeError: A field has the wrong type.
-            ValueError: ``meals``, ``servings``, or ``dishes`` has a wrong value.
+            ValueError: ``meals``, ``servings``, ``dishes``, or ``editor`` has a wrong value.
         """
         if self.language is not None and not isinstance(self.language, Lang):
             raise TypeError("language must be a Lang or None")
