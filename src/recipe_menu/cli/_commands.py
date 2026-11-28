@@ -6,6 +6,7 @@ from recipe_menu.app import Command
 from recipe_menu.commands.add import ADD_COMMAND
 from recipe_menu.commands.browse import LIST_COMMAND, SHOW_COMMAND
 from recipe_menu.commands.check import CHECK_COMMAND
+from recipe_menu.commands.edit import EDIT_COMMAND
 from recipe_menu.commands.init import INIT_COMMAND
 from recipe_menu.commands.menu import MENU_NEW_COMMAND, MENU_SHOW_COMMAND
 from recipe_menu.commands.search import SEARCH_COMMAND
@@ -21,6 +22,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
     SHOW_COMMAND,
     SEARCH_COMMAND,
     ADD_COMMAND,
+    EDIT_COMMAND,
     MENU_NEW_COMMAND,
     MENU_SHOW_COMMAND,
     MENU_SUGGEST_COMMAND,
