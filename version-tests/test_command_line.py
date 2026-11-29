@@ -6,8 +6,6 @@ from texts_start import (
     BAD_COMMAND,
     BAD_LANG,
     BROKEN_SETTINGS,
-    HELP_EN,
-    HELP_ZH,
     NO_FOLDER_EN,
     NO_FOLDER_ZH,
     SETTINGS_EN_TAG,
@@ -16,10 +14,10 @@ from texts_start import (
 
 
 def test_v0_1_s19_help_version_and_mistakes_on_the_command_line(world: World) -> None:
-    """v0.1-S19: help and version need no data folder, and a mistake exits with 2."""
-    check_result(world, world.run("--help"), 0, HELP_EN)
-    check_result(world, world.run("--help", "--lang", "zh"), 0, HELP_ZH)
-    check_result(world, world.run("--version"), 0, ["recipe-menu 0.1.0"])
+    """v0.1-S19: a mistake on the command line exits with 2.
+
+    Steps 1 to 3 of the scenario, the help and the version, belong to v0.2-S14 from v0.2 on.
+    """
     world.copy_example()
     check_result(world, world.run("list", "--lang", "fr"), 2, BAD_LANG)
     check_result(world, world.run("cook"), 2, BAD_COMMAND)
