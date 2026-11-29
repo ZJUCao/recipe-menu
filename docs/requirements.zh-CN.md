@@ -1,8 +1,8 @@
 ---
 troy-doc: "requirements"
 lang: "zh-CN"
-version: "2.5"
-updated: "2026-11-28"
+version: "2.6"
+updated: "2026-11-29"
 status: "Troy 已于 2026-11-15 批准"
 mirror-of: "requirements.md"
 ---
@@ -290,3 +290,4 @@ flowchart LR
 | 2.3 | 2026-11-19 | F14 在 Troy 的电脑上真跑过。F05 原型的两段帮助列出了 `menu suggest`，这是 Troy 在 F14 设计里的决定。 |
 | 2.4 | 2026-11-21 | F15 在 main 上通过测试。它的原型的两段会话都从控制台读取 Troy 的回答，所以真跑时跳过了它们；Troy 会在 v0.2 发布测试里在 Windows Terminal 中输入它们。F05 原型的两段帮助在 `search` 后面列出了 `add`，这是 Troy 在 F15 设计里的决定。 |
 | 2.5 | 2026-11-28 | F16 在 main 上通过测试。它的原型的前两段会话会打开记事本，并等 Troy 关闭它，所以真跑时跳过了它们；F16-T25 在 main 上用替身编辑器运行它们，Troy 会在 v0.2 发布测试里用记事本编辑。F05 原型的两段帮助在 `add` 后面列出了 `edit`，这是 Troy 在 F16 设计里的决定。 |
+| 2.6 | 2026-11-29 | F05 原型中 `--version` 那一行显示 `recipe-menu 0.2.0`，即 v0.2.0 发布的版本：F05 设计 2.11 规定发布时要提高版本号，bug #139 已在 `pyproject.toml` 和 `__version__` 中把它提高。 |
