@@ -66,20 +66,49 @@ class Ended:
     seconds: float
 
 
+def _search_path_folders(program: str) -> str | None:
+    """Searches the full-path folders of ``PATH`` for a program named without a folder part.
+
+    Args:
+        program: The program name, without a folder part.
+
+    Returns:
+        What ``shutil.which`` gave for the first full-path folder that has the program, or
+        ``None``. Empty, ``.``, and other relative entries are skipped, and so is an unset
+        ``PATH``.
+    """
+    import os  # noqa: PLC0415 - only this command needs it
+    import shutil  # noqa: PLC0415 - only this command needs it, and it loads slowly
+
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if Path(entry).is_absolute():
+            found = shutil.which(str(Path(entry, program)))
+            if found is not None:
+                return found
+    return None
+
+
 def find_editor(context: Context) -> str | None:
-    """Finds the program of the editor with ``shutil.which``.
+    """Finds the program of the editor.
+
+    A program with a folder part goes to ``shutil.which`` as it is, and a relative one counts
+    from the current folder. A program without one is searched only in the full-path folders of
+    ``PATH``, in their order, so that the current folder is never searched.
 
     Args:
         context: The settings, which name the editor, the language, and the error stream.
 
     Returns:
-        What ``shutil.which`` gave for ``context.settings.editor[0]``. When it gave ``None``, the
-        line ``EDITOR_NOT_FOUND`` has gone to ``context.err`` and the result is ``None``.
+        The program that was found for ``context.settings.editor[0]``. When nothing was found,
+        the line ``EDITOR_NOT_FOUND`` has gone to ``context.err`` and the result is ``None``.
     """
+    import os  # noqa: PLC0415 - only this command needs it
     import shutil  # noqa: PLC0415 - only this command needs it, and it loads slowly
 
     program = context.settings.editor[0]
-    found = shutil.which(program)
+    # os.path.dirname is the string test of shutil.which; pathlib would drop the "./" of "./x".
+    has_folder = bool(os.path.dirname(program))  # noqa: PTH120
+    found = shutil.which(program) if has_folder else _search_path_folders(program)
     if found is None:
         context.err.write(EDITOR_NOT_FOUND.render(context.lang, editor=program) + "\n")
     return found
