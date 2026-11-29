@@ -1,0 +1,22 @@
+# Run file of F16-edit.md: how the real run sets up each section.
+# The prototype: "A PowerShell session in Windows Terminal. The data folder holds the example data
+# in `example-data.md`. The settings name no editor, so `edit` uses Notepad." The first two
+# sections open Notepad and wait until Troy closes it, and the real run has nobody to type in
+# Notepad, so they are skipped here. F16-T25 runs both sessions at `main` as v0.2-S12, with a
+# stand-in editor that makes the same changes, and Troy edits in Notepad in v0.2-S19. The third
+# section stops before it starts an editor, so it runs.
+
+[paths]
+'C:\Users\Troy' = '<home>'
+
+[environment]
+unset = ["RECIPE_MENU_DATA"]
+
+[start]
+copy = [{ from = "tests/data/example", to = '<home>\recipe-menu' }]
+
+[sections."An edit that leaves a mistake"]
+skip = [{ reason = "edit opens Notepad and waits until Troy closes it; F16-T25 runs this session with a stand-in editor at main, and Troy edits in Notepad in v0.2-S19" }]
+
+[sections."A clean edit, in Chinese"]
+skip = [{ reason = "edit opens Notepad and waits until Troy closes it; F16-T25 runs this session with a stand-in editor at main, and Troy edits in Notepad in v0.2-S19" }]

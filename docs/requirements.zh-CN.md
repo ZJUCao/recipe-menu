@@ -1,8 +1,8 @@
 ---
 troy-doc: "requirements"
 lang: "zh-CN"
-version: "2.4"
-updated: "2026-11-21"
+version: "2.5"
+updated: "2026-11-28"
 status: "Troy 已于 2026-11-15 批准"
 mirror-of: "requirements.md"
 ---
@@ -129,7 +129,7 @@ mirror-of: "requirements.md"
 | F13 | 购物清单命令 | F05 | F02、F12 | v0.1 | 在 Troy 的设备上可用 |
 | F14 | 推荐周菜单 | F05 | F06、F11 | v0.2 | 在 Troy 的电脑上真跑过 |
 | F15 | 添加菜谱 | F05 | F03、F04、F07 | v0.2 | 在 main 上通过测试 |
-| F16 | 编辑菜谱 | F05 | F07 | v0.2 | 未开始 |
+| F16 | 编辑菜谱 | F05 | F07 | v0.2 | 在 main 上通过测试 |
 
 每个命令都硬依赖 F05，因为运行它的 `recipe-menu` 命令由 F05 提供。其他依赖都是软依赖：可以先对着另一个功能的 mock 来做。
 
@@ -289,3 +289,4 @@ flowchart LR
 | 2.2 | 2026-11-16 | Troy 在自己的设备上验收了 v0.1.0：F01 到 F13 在 Troy 的设备上可用。 |
 | 2.3 | 2026-11-19 | F14 在 Troy 的电脑上真跑过。F05 原型的两段帮助列出了 `menu suggest`，这是 Troy 在 F14 设计里的决定。 |
 | 2.4 | 2026-11-21 | F15 在 main 上通过测试。它的原型的两段会话都从控制台读取 Troy 的回答，所以真跑时跳过了它们；Troy 会在 v0.2 发布测试里在 Windows Terminal 中输入它们。F05 原型的两段帮助在 `search` 后面列出了 `add`，这是 Troy 在 F15 设计里的决定。 |
+| 2.5 | 2026-11-28 | F16 在 main 上通过测试。它的原型的前两段会话会打开记事本，并等 Troy 关闭它，所以真跑时跳过了它们；F16-T25 在 main 上用替身编辑器运行它们，Troy 会在 v0.2 发布测试里用记事本编辑。F05 原型的两段帮助在 `add` 后面列出了 `edit`，这是 Troy 在 F16 设计里的决定。 |
