@@ -62,9 +62,10 @@ def run_edit(context: Context, arguments: Arguments) -> int:
     ``read_file_text``, and starts the editor with ``subprocess.Popen``, with the recipe's full
     path as its last argument. It waits until the editor ends, in steps of half a second. When
     the editor ended with exit code 0 in less than 2 seconds, it reads the recipe's file again
-    and, when the text is the same, writes the ``QUICK_EXIT`` prompt and reads one line from
-    ``context.input``. It lists ``recipes/`` again and checks the recipe with ``check_recipe``.
-    It writes the first line, the prompt, and the report to ``context.out``. The error lines go to
+    and, when both reads gave the same result, writes the ``QUICK_EXIT`` prompt and reads one line
+    from ``context.input``. It lists ``recipes/`` again and checks the recipe with ``check_recipe``.
+    It writes the first line, the prompt, the line it echoes when the input is not a terminal,
+    and the report to ``context.out``. The error lines go to
     ``context.err``: ``UNKNOWN_ID``, ``EDITOR_NOT_FOUND``, ``EDITOR_NOT_STARTED``,
     ``EDITOR_FAILED``, ``GONE``, and the lines of ``stop_at_error`` at the first error of a
     listing. It lets ``KeyboardInterrupt`` go on to ``cli``. It writes no file.
