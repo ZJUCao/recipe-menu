@@ -34,7 +34,7 @@ Options:
 WEEK is an ISO week such as 2026-W47, "this", or "next". Default: this.
 
 PS> recipe-menu --version
-recipe-menu 0.1.0
+recipe-menu 0.2.0
 ```
 
 ## Help in Chinese
