@@ -1,6 +1,10 @@
 """Tests of F16 for the start of the editor: its arguments, its streams, and a start that fails."""
 
+import contextlib
+import ctypes
 import errno
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -115,6 +119,27 @@ def test_f16_t15_the_first_line_is_written_and_flushed_after_the_start_before_th
     assert record.waits[0][1] == opened("rice", PY) + "\n"
 
 
+@contextlib.contextmanager
+def _no_system_dialog() -> Iterator[None]:
+    """Keeps Windows from opening a modal box for a start that it refuses.
+
+    A text file named like a program makes ``CreateProcess`` open an "Unsupported 16-Bit
+    Application" box and wait for a click, unless the process error mode has
+    ``SEM_FAILCRITICALERRORS`` set. The mode is set around one start and then restored. Other
+    systems need nothing.
+    """
+    if sys.platform != "win32":
+        yield
+        return
+    sem_failcriticalerrors = 0x0001
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined,unused-ignore]
+    old = kernel32.SetErrorMode(sem_failcriticalerrors)
+    try:
+        yield
+    finally:
+        kernel32.SetErrorMode(old)
+
+
 def _check_bogus(home: Path, source: DataFolder, tmp_path: Path) -> None:
     """Line 1: a file that the system cannot run gives its own reason."""
     bogus = tmp_path / "f16-bogus" / "bogus.exe"
@@ -126,7 +151,8 @@ def _check_bogus(home: Path, source: DataFolder, tmp_path: Path) -> None:
         f"无法启动编辑器“{bogus}”。系统提示：",
     )
     for argv, prefix in (((), prefixes[0]), (ZH, prefixes[1])):
-        code, out, err = run_edit(home, folder, "rice", *argv)
+        with _no_system_dialog():
+            code, out, err = run_edit(home, folder, "rice", *argv)
         lines = err.splitlines()
         assert (code, out, len(lines)) == (1, "", 1)
         assert lines[0].startswith(prefix)
