@@ -56,14 +56,30 @@ def _check_dishes(dishes: object) -> None:
         raise ValueError(f"dishes must be from {MIN_DISHES} to {MAX_DISHES}")
 
 
+def _check_editor(editor: object) -> None:
+    """Checks the editor of a ``Settings``.
+
+    Args:
+        editor: The value of the field ``editor``.
+
+    Raises:
+        TypeError: ``editor`` is not a tuple, or it holds an item that is not a ``str``.
+        ValueError: ``editor`` is empty, its first item is empty, or an item holds U+0000.
+    """
+    if not isinstance(editor, tuple) or not all(isinstance(word, str) for word in editor):
+        raise TypeError("editor must be a tuple of str")
+    if not editor or not editor[0]:
+        raise ValueError("editor must start with the name of a program")
+    if any("\x00" in word for word in editor):
+        raise ValueError("editor must not hold U+0000")
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """The settings of a data folder: language, meals of each day, servings, dishes, and editor.
 
     ``Settings()`` gives the defaults. Two settings are equal when their five fields are equal,
     and a ``Settings`` is hashable.
-
-    The mock leaves out the constructor's checks.
 
     Attributes:
         language: The language of the commands when the command line has no ``--lang``, or
@@ -112,6 +128,7 @@ class Settings:
         if not MIN_SERVINGS <= self.servings <= MAX_SERVINGS:
             raise ValueError(f"servings must be from {MIN_SERVINGS} to {MAX_SERVINGS}")
         _check_dishes(self.dishes)
+        _check_editor(self.editor)
 
     def dishes_for(self, meal: Meal) -> int:
         """Gives the number of dishes of a meal.

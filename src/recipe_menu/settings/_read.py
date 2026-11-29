@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import Any
 
 from recipe_menu.datafile import DataFolder, Problem, Report, read_toml, report_unknown_keys
+from recipe_menu.settings._read_editor import read_editor
 from recipe_menu.settings._read_parts import (
     read_dishes,
     read_language,
@@ -12,15 +13,16 @@ from recipe_menu.settings._read_parts import (
 )
 from recipe_menu.settings._settings import Settings
 
-_KEYS = ("language", "meals", "servings", "dishes")
+_KEYS = ("language", "meals", "servings", "dishes", "editor")
 
 
 def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, ...]]:
     """Reads ``settings.toml`` into a ``Settings``, and reports each problem with its place.
 
     Every key is optional. A missing key gives no problem and has its default: no language,
-    lunch and dinner, 2 servings, and 1 dish for each meal. The file itself is required. No
-    check gives a warning, and every problem has the file ``settings.toml``.
+    lunch and dinner, 2 servings, 1 dish for each meal, and the editor ``notepad``. The file
+    itself is required. No check gives a warning, and every problem has the file
+    ``settings.toml``.
 
     Args:
         folder: The data folder.
@@ -31,16 +33,17 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         order the file lists them in, each once. ``problems`` holds the problem of ``read_toml``
         alone when the file is missing, cannot be read, is not UTF-8, or is not valid TOML.
         Otherwise it holds these problems, in this order: those of ``language``, then those of
-        ``meals``, then those of ``servings``, then those of ``dishes``, and then the unknown
-        keys in the file's order.
+        ``meals``, then those of ``servings``, then those of ``dishes``, then those of
+        ``editor``, and then the unknown keys in the file's order.
 
-        The places are ``language``, ``meals``, ``meal N``, ``servings``, ``dishes``, and
-        ``dishes of M``, each with its Chinese name. The checks of ``language``, all at the place
-        ``language``: ``NOT_A_TEXT`` for a value that is not a text, ``EMPTY_TEXT`` for an empty
-        text or one with only whitespace, and ``LANGUAGE_NOT_EN_OR_ZH`` when the text, without
-        whitespace at both ends, is neither ``en`` nor ``zh``, such as ``fr`` or ``EN``. The
-        value ``language`` of the message is the text without whitespace at both ends. The value
-        ``key`` of ``NOT_A_TEXT`` and ``EMPTY_TEXT`` is ``language``.
+        The places are ``language``, ``meals``, ``meal N``, ``servings``, ``dishes``,
+        ``dishes of M``, and ``editor``, each with its Chinese name. The checks of ``language``,
+        all at the place ``language``: ``NOT_A_TEXT`` for a value that is not a text,
+        ``EMPTY_TEXT`` for an empty text or one with only whitespace, and
+        ``LANGUAGE_NOT_EN_OR_ZH`` when the text, without whitespace at both ends, is neither
+        ``en`` nor ``zh``, such as ``fr`` or ``EN``. The value ``language`` of the message is the
+        text without whitespace at both ends. The value ``key`` of ``NOT_A_TEXT`` and
+        ``EMPTY_TEXT`` is ``language``.
 
         The checks of ``meals``, in this order: ``NOT_A_LIST`` at ``meals`` for a value that is
         not a list, which comes alone, and whose value ``key`` is ``meals``. Then, for each item
@@ -65,10 +68,17 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         value that is not an ``int`` from 1 to 10 or is a ``bool``. A meal that the table leaves
         out gets 1 dish.
 
+        The checks of ``editor``, all at the place ``editor``: ``NOT_A_TEXT`` for a value that is
+        not a text, ``EMPTY_TEXT`` for an empty text or one with only whitespace, and
+        ``EDITOR_NOT_A_COMMAND`` when the text ends inside a quoted part, its first word is
+        empty, or a word holds U+0000. The text splits into words at whitespace outside double
+        quotation marks, and the words are the program and its options. The value ``key`` of
+        ``NOT_A_TEXT`` and ``EMPTY_TEXT`` is ``editor``.
+
         The check of the top of the file: ``UNKNOWN_KEY`` with no place for each key other than
-        ``language``, ``meals``, ``servings``, and ``dishes``. Its value ``key`` is the unknown
-        key and its value ``keys`` is ``and_list`` of ``language``, ``meals``, ``servings``, and
-        ``dishes``, in the form for four keys.
+        ``language``, ``meals``, ``servings``, ``dishes``, and ``editor``. Its value ``key`` is
+        the unknown key and its value ``keys`` is ``and_list`` of ``language``, ``meals``,
+        ``servings``, ``dishes``, and ``editor``, in the form for five keys.
     """
     table = read_toml(folder, folder.settings)
     if isinstance(table, Problem):
@@ -78,6 +88,7 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
     meals = read_meals(table, report)
     servings = read_servings_key(table, report)
     dishes = read_dishes(table, report)
+    editor = read_editor(table, report)
     report_unknown_keys(table, _KEYS, None, report)
     problems = tuple(report.problems)
     if problems:
@@ -87,5 +98,6 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         "meals": meals,
         "servings": servings,
         "dishes": dishes,
+        "editor": editor,
     }
     return replace(Settings(), **{k: v for k, v in given.items() if v is not None}), problems
