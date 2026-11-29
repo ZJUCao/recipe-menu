@@ -1,4 +1,4 @@
-"""The messages of ``edit``: the help line, the lines about the editor, and the check report.
+"""The messages of ``edit``: the help line, the name of its argument, and the lines it writes.
 
 ``ERROR_COUNT`` and ``WARNING_COUNT`` are plurals, each picked by its ``count``. ``QUICK_EXIT``
 ends with no line break. Every message is internal to the module.
