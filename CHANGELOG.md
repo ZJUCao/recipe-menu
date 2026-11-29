@@ -1,13 +1,31 @@
 ---
 troy-doc: "changelog"
 lang: "en"
-version: "0.1"
-updated: "2026-11-16"
-status: "Up to date with v0.1.0."
+version: "0.2"
+updated: "2026-11-29"
+status: "Up to date with v0.2.0."
 mirror: "CHANGELOG.zh-CN.md"
 ---
 
 # Changelog
+
+## v0.2.0 (2026-11-29)
+
+### Added
+
+- F14: `recipe-menu menu suggest [WEEK]` fills each empty meal of the week's menu with recipes chosen at random, with the number of dishes that the settings give for each meal and no recipe twice in the week. `--tag` limits the choice to one tag, and the meals you filled and the rest of the file stay as they are. To swap a dish, empty its meal and run `menu suggest` again.
+- F15: `recipe-menu add` asks for a new recipe one line at a time (its ID, names, servings, tags, ingredients, and steps), checks each answer against the catalog, asks again after a wrong answer, and writes the new recipe file.
+- F16: `recipe-menu edit ID` opens the recipe's file in the editor that the settings name, Notepad by default, waits until you close it, and then checks that recipe.
+
+### Changed
+
+- F05: The help lists `menu suggest`, `add`, and `edit`, and `settings.toml` takes two more keys: `dishes`, the number of dishes for each meal (F14), and `editor`, the editor that `edit` opens (F16).
+
+### Fixed
+
+- B132: On Windows, `recipe-menu edit` waited behind an "Unsupported 16-Bit Application" box when the `editor` setting named a file that is not a program. It now writes its "Cannot start the editor" line at once and ends with exit code 1.
+- B139: `recipe-menu --version` still printed `recipe-menu 0.1.0`. It now prints `recipe-menu 0.2.0`.
+- B145: On Windows, `recipe-menu edit` could start a program named like the editor, such as a `notepad.cmd`, from the folder where you ran it. An editor named without a folder is now looked for only in the folders that `PATH` lists by their full path. To use an editor in the current folder, name it with its folder, such as `.\myeditor`.
 
 ## v0.1.0 (2026-11-16)
 

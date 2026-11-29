@@ -1,13 +1,31 @@
 ---
 troy-doc: "changelog"
 lang: "zh-CN"
-version: "0.1"
-updated: "2026-11-16"
-status: "已更新到 v0.1.0。"
+version: "0.2"
+updated: "2026-11-29"
+status: "已更新到 v0.2.0。"
 mirror-of: "CHANGELOG.md"
 ---
 
 # 更新日志
+
+## v0.2.0 (2026-11-29)
+
+### 新增
+
+- F14：`recipe-menu menu suggest [WEEK]` 用随机挑选的菜谱填满这一周菜单里每一餐空着的位置，每餐的菜数按设置来，同一周里不会有重复的菜谱。`--tag` 只从带某个标签的菜谱里挑；你已经填好的餐和文件的其他部分保持不变。想换一道菜，就把那一餐清空，再运行一次 `menu suggest`。
+- F15：`recipe-menu add` 一行一行地问你新菜谱的内容（ID、名称、份数、标签、食材和步骤），对照目录检查每个回答，回答错了会再问一遍，最后写出新的菜谱文件。
+- F16：`recipe-menu edit ID` 用设置里指定的编辑器打开这个菜谱的文件，默认是记事本；等你关闭编辑器后，检查这个菜谱。
+
+### 修改
+
+- F05：帮助里列出了 `menu suggest`、`add` 和 `edit`；`settings.toml` 多了两个键：`dishes`，每餐的菜数（F14），以及 `editor`，`edit` 打开的编辑器（F16）。
+
+### 修复
+
+- B132：在 Windows 上，当设置 `editor` 指向一个不是程序的文件时，`recipe-menu edit` 会卡在“Unsupported 16-Bit Application”对话框后面等待。现在它会马上写出“无法启动编辑器”那一行，并以退出码 1 结束。
+- B139：`recipe-menu --version` 仍然显示 `recipe-menu 0.1.0`。现在显示 `recipe-menu 0.2.0`。
+- B145：在 Windows 上，`recipe-menu edit` 可能会运行你所在文件夹里和编辑器同名的程序，比如 `notepad.cmd`。现在不带文件夹的编辑器名字只在 `PATH` 里写成完整路径的文件夹中查找。要用当前文件夹里的编辑器，就带上文件夹写，比如 `.\myeditor`。
 
 ## v0.1.0 (2026-11-16)
 
