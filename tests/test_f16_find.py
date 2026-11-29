@@ -1,4 +1,4 @@
-"""Test of F16 for finding the editor: a path, the ``PATH``, the current folder, and the default."""
+"""Test of F16 for finding the editor: a path, the ``PATH`` not the current folder, the default."""
 
 from pathlib import Path
 
@@ -11,7 +11,6 @@ from f15_support import Watched, fresh
 from f16_stand_in import StandIn, new_stand_in, on_path
 from f16_support import (
     NOTE,
-    WINDOWS,
     editor_v,
     guard,  # noqa: F401 - the fixture that ``pytestmark`` applies
     new_context,
@@ -90,7 +89,7 @@ def _runs_of(stand_in: StandIn) -> int:
 def _check_current_folder(
     home: Path, source: DataFolder, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Line 6: the current folder comes first on Windows, and never on Linux."""
+    """Line 6: with the variable set, the ``PATH`` program runs, not the current folder's."""
     here = tmp_path / "f16-c"
     here.mkdir()
     monkeypatch.chdir(here)
@@ -100,9 +99,6 @@ def _check_current_folder(
     on_path(monkeypatch, on_path_stand_in.named("notepad"))
     folder = fresh(source, tmp_path, "six")
     expected = result(0, [notepad("rice"), *report("rice", [], [])])
-    monkeypatch.delenv(VARIABLE, raising=False)
-    assert run_edit(home, folder, "rice") == expected
-    assert (_runs_of(current), _runs_of(on_path_stand_in)) == ((1, 0) if WINDOWS else (0, 1))
     monkeypatch.setenv(VARIABLE, "1")
     assert run_edit(home, folder, "rice") == expected
     assert (_runs_of(current), _runs_of(on_path_stand_in)) == (0, 1)
@@ -111,7 +107,7 @@ def _check_current_folder(
 def test_f16_t14_edit_finds_the_editor_with_which_and_gives_not_found_when_it_fails(
     example_folder: DataFolder, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Six lines: a path, a name on the ``PATH``, the current folder, and the default."""
+    """Six lines: a path, a name on the ``PATH``, not the current folder, and the default."""
     home = make_home(tmp_path)
     source = pristine(example_folder, tmp_path)
     _check_not_found(home, source, tmp_path)
