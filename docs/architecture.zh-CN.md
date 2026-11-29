@@ -1,9 +1,9 @@
 ---
 troy-doc: "architecture"
 lang: "zh-CN"
-version: "6.0"
-updated: "2026-11-21"
-status: "Troy 已于 2026-11-21 批准"
+version: "7.0"
+updated: "2026-11-29"
+status: "Troy 已于 2026-11-29 批准"
 mirror-of: "architecture.md"
 ---
 
@@ -128,7 +128,7 @@ flowchart TD
 
 - 一个模块只依赖更低层的模块，以及本层里有箭头指向的模块。没有模块依赖更高层的模块，也没有模块依赖 `cli`。
 - 一个模块引用另一个模块时，只能写 `recipe_menu.<模块>` 或 `recipe_menu.commands.<模块>`，也就是那个模块的 `__init__.py`。在自己的文件夹里，模块直接引用自己的文件，从不引用自己的 `__init__.py`。
-- 基础层和领域层的模块从不打印、从不读取命令行或环境，也从不退出程序。只有 `cli` 接触外部世界（第 8 节）。唯一的例外是 `edit`：它在进程的 `PATH` 上找到设置里写的编辑器，启动它，并等它结束。其他模块都不启动程序（第 8 节，ADR-0013）。
+- 基础层和领域层的模块从不打印、从不读取命令行或环境，也从不退出程序。只有 `cli` 接触外部世界（第 8 节）。唯一的例外是 `edit`：它在进程的 `PATH` 上找到设置里写的编辑器，启动它，并等它结束。在 Windows 上，`Popen` 启动编辑器期间，`edit` 还通过 `ctypes` 把 `SEM_FAILCRITICALERRORS` 加到自己线程的错误模式里，让 Windows 不为它运行不了的文件弹出对话框，然后把原来的模式改回去。其他模块都不启动程序（第 8 节，ADR-0013，ADR-0014）。
 - `shopping` 不读任何文件。它把其他模块已经读出的值变成购物清单，所以 F12 的测试不需要文件。
 - `units` 不使用 `text`，因为 F01 排在 F02 前面。它用一个说明错在哪里的值来报告错误的数量，由 `catalog` 和 `recipes` 把这个值变成提示。
 - 有两条依赖来自公用模块，而不是来自需求的依赖图。F01 创建 `lang`，F02 使用它。F03 创建 `datafile`，F05 使用它。两条都指向更早的功能，符合设计检查清单的要求。
@@ -229,7 +229,7 @@ flowchart TD
 - **值。** 跨越模块的值是带 `slots=True` 的冻结 dataclass，或者枚举。其中的集合用元组或 frozenset。
 - **文件。** 路径是 `pathlib.Path` 值。每次打开文件都写明编码：读用 `utf-8-sig`，写用 `utf-8` 加 `newline="\n"`。只有 `datafile` 打开数据文件。
 - **外部世界（Lint）。** 只有 `cli` 读取 `sys.argv`、环境变量、主文件夹、今天的日期、控制台输出流和随机种子。它通过 `Context` 和函数参数把这些传下去，所以测试可以给出固定的值。下面的“程序”一条给出唯一的例外。
-- **程序（Lint）。** 只有 `edit` 启动程序，而且只启动设置里写的编辑器（ADR-0013）。它用 `shutil.which` 找到程序，用不经 shell 的 `subprocess.Popen` 启动它，并每半秒一次地等它结束，这样在 Windows 上按 Ctrl+C 也能打断等待。`shutil.which` 从进程的环境里读取 `PATH`，在 Windows 上还读取 `PATHEXT` 和 `NoDefaultCurrentDirectoryInExePath`，而不是从 `Context` 里读取。在 Windows 上，除非设置了最后这个变量，它会先在当前文件夹里找。编辑器拿到进程的环境、当前文件夹和控制台。所以 `main(environ={})` 不能让 `edit` 避开进程的 `PATH` 和当前文件夹，`edit` 的测试要自己设置它们（第 10 节）。`edit` 只在启动编辑器的函数里引用 `subprocess` 和 `shutil`，所以其他命令不会加载它们。其他模块都不启动程序，也不调用 `shutil.which`、`subprocess`、`os.system`、`os.startfile`、`os.popen`，或者 `os.exec` 和 `os.spawn` 系列函数。编辑器是你自己选的程序，不属于这个工具，所以第 1 节的“不用网络”保持不变。
+- **程序（Lint）。** 只有 `edit` 启动程序，而且只启动设置里写的编辑器（ADR-0013）。它用 `shutil.which` 找到程序，用不经 shell 的 `subprocess.Popen` 启动它，并每半秒一次地等它结束，这样在 Windows 上按 Ctrl+C 也能打断等待。在 Windows 上，它在调用 `Popen` 之前把 `SEM_FAILCRITICALERRORS` 加到自己线程的错误模式里，`Popen` 一返回或一抛出异常就把原来的模式改回去，这样 Windows 不会为它运行不了的文件弹出模态对话框（ADR-0014）。`shutil.which` 从进程的环境里读取 `PATH`，在 Windows 上还读取 `PATHEXT` 和 `NoDefaultCurrentDirectoryInExePath`，而不是从 `Context` 里读取。在 Windows 上，除非设置了最后这个变量，它会先在当前文件夹里找。编辑器拿到进程的环境、当前文件夹和控制台。所以 `main(environ={})` 不能让 `edit` 避开进程的 `PATH` 和当前文件夹，`edit` 的测试要自己设置它们（第 10 节）。`edit` 只在启动编辑器的函数里引用 `subprocess`、`shutil` 和 `ctypes`，所以其他命令不会加载它们。它用 `getattr(ctypes, "WinDLL", None)` 读取 `ctypes.WinDLL`；除了 Windows，在其他系统上这都给出 `None`，这时它不修改任何模式。它只调用 `kernel32` 的 `GetThreadErrorMode` 和 `SetThreadErrorMode`，从不调用修改整个进程模式的 `SetErrorMode`。程序继承的是启动它的进程的模式，而不是线程的模式，所以编辑器什么也不继承。其他模块都不引用 `ctypes`。其他模块都不启动程序，也不调用 `shutil.which`、`subprocess`、`os.system`、`os.startfile`、`os.popen`，或者 `os.exec` 和 `os.spawn` 系列函数。编辑器是你自己选的程序，不属于这个工具，所以第 1 节的“不用网络”保持不变。
 - **输出。** 没有代码调用 `print()`，也没有代码直接写 `sys.stdout` 或 `sys.stderr`。输出写到 `Context` 里的流。ruff 的 `T20` 规则已经检查 `print()`。
 - **不用网络（Lint）。** 没有模块引用网络模块，比如 `socket`、`http`、`urllib.request`、`ftplib` 或 `smtplib`。
 - **只读需要的内容。** 命令只读它需要的文件。`show`、`menu show` 和 `shop` 解析设置、目录、需要时的常备清单、菜单，以及它们点名的菜谱。`list`、`search` 和 `check` 解析所有菜谱。`recipes` 从 `recipes/` 里的文件名列出菜谱 ID，不解析文件。
@@ -256,14 +256,14 @@ flowchart TD
 - 改动代码的覆盖率如何统计（R11）：coverage.py 用 `coverage run -m pytest` 统计 `src` 里的行和分支，再用 `coverage xml` 写出 `reports/coverage.xml`。troy-check 把这份报告和 PR 改动的行做比较。
 - 示例数据：`tests/data/example/` 存放 `docs/prototypes/example-data.md` 里完整的示例数据文件夹，包括全部七个菜谱和 `2026-W47` 的菜单。一个 fixture 把它复制到 `tmp_path`，所以没有测试会改动仓库或碰到 `~/recipe-menu`。
 - 在测试进程里运行：测试用命令的参数、数据文件夹、一个固定的日期和字符串流调用 `recipe_menu.cli.main`，然后检查退出码和文字。原型里的日期是 2026 年 11 月 10 日，星期二。
-- 命令启动的程序：`tests/` 和 `version-tests/` 里的测试都不启动真正的编辑器，也都不需要控制台。运行 `edit` 的测试自己设置 `edit` 搜索的 `PATH`，因为 `main(environ={})` 不能让 `edit` 避开进程的 `PATH` 和当前文件夹（第 8 节）。它只让 `edit` 找到一个替身编辑器，即一个不开窗口的脚本，由设置写出，或者由测试放到这个 `PATH` 上。在 `tests/` 里，运行 `edit` 的测试都在一个守卫下运行：它通过 `monkeypatch` 把 `PATH` 和当前文件夹都设成空文件夹，所以忘了写键 `editor` 的测试，在有记事本的 Windows 上也找不到编辑器。F16 测试计划给出替身和守卫。只有 Troy 在自己电脑上手动运行的场景才启动真正的编辑器，比如记事本。
+- 命令启动的程序：`tests/` 和 `version-tests/` 里的测试都不启动真正的编辑器，也都不需要控制台。运行 `edit` 的测试自己设置 `edit` 搜索的 `PATH`，因为 `main(environ={})` 不能让 `edit` 避开进程的 `PATH` 和当前文件夹（第 8 节）。它只让 `edit` 找到一个替身编辑器，即一个不开窗口的脚本，由设置写出，或者由测试放到这个 `PATH` 上。在 `tests/` 里，运行 `edit` 的测试都在一个守卫下运行：它通过 `monkeypatch` 把 `PATH` 和当前文件夹都设成空文件夹，所以忘了写键 `editor` 的测试，在有记事本的 Windows 上也找不到编辑器。F16 测试计划给出替身和守卫。只有 Troy 在自己电脑上手动运行的场景才启动真正的编辑器，比如记事本。`edit` 在 Windows 上设置的错误模式（第 8 节，ADR-0014）由一个测试检查：它通过 `monkeypatch` 把 `ctypes.WinDLL` 换成一个替身，替身的 `kernel32` 保存一个模式，所以这个测试在 Linux 上和 CI 里都能运行。只有在 Windows 上手动检查，才能看出对话框确实不再弹出，因为让对话框弹出来的测试会一直等人点击。
 - 两个系统：每个测试在 Linux 和 Windows 上都能通过，预期的路径由 `pathlib` 构造。只能在一个系统上运行的用例，要在测试计划里写明原因。
 - 控制台：CI 机器都没有 Windows 控制台。所以版本测试计划请 Troy 在 Windows Terminal 里，用 Windows PowerShell 5.1 和 PowerShell 7 检查中文输出。
 - 性能（PT01）：一个辅助函数在 `tmp_path` 里生成有 1,000 个菜谱、300 种食材和 52 个周菜单的数据文件夹。测试用 `python -m recipe_menu` 把每个命令从启动到退出运行 5 次，取中位数。它在 Troy 的电脑上运行（R14）。放在 `tests/` 里的性能用例也会在 CI 的 Linux 上运行，而那台机器不是固定的。所以测试经理要给这样的用例留出在那里也成立的余量，或者把它放进 `version-tests/`。
 
 ## 11. 决策记录
 
-Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。
+Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。ADR-0014 针对 bug #132，Troy 批准列出它的架构、同时批准 F16 设计 1.1 版的 F 点时，它即被接受。它的状态见表中它的一行。
 
 | ADR | 标题 | 状态 |
 | --- | --- | --- |
@@ -280,6 +280,7 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | ADR-0011 | menu suggest 的换菜提示用相对于数据文件夹的路径写出它的文件 | 已接受 |
 | ADR-0012 | edit 的第一行用相对于数据文件夹的路径写出菜谱文件 | 已接受 |
 | ADR-0013 | edit 启动设置里写的编辑器 | 已接受 |
+| ADR-0014 | edit 启动编辑器期间设置自己线程的错误模式 | 已接受 |
 
 ## 12. 修改记录
 
@@ -298,3 +299,5 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | 5.1 | 2026-11-18 | 第 6 节：讲到 `menu suggest` 里告诉你怎样换掉一道菜的那一行时，所举的例子重新写成 `menus\2026-W48.toml`，和 ADR-0011 以及 F14 设计一样；4.1 版在这里用一个控制字符代替了 `\202`。没有改变任何规则。Troy 让产品经理合并这项修正，不经 Troy 审阅。 |
 | 5.2 | 2026-11-21 | 记下 Troy 于 2026-11-21 在 F16 设计里为 B 点和 C 点选定的做法 1（ADR-0012 和 ADR-0013）。第 6 节：`edit` 的第一行像问题那样，用相对于数据文件夹的路径写出菜谱文件，编辑器拿到完整路径（B）。新加的一行讲命令启动的程序：编辑器找不到、启动不了，或者以 0 以外的退出码结束时，在 stderr 上写一行，退出码为 1；`edit` 等待时按 Ctrl+C，退出码为 130，编辑器继续运行（C）。第 6 节的其他情况都保持 Troy 批准时的样子。第 4 节和第 8 节：只有 `edit` 启动程序，也就是设置里写的编辑器。它用 `shutil.which` 找到编辑器，`shutil.which` 从进程的环境里读取 `PATH`、`PATHEXT` 和 `NoDefaultCurrentDirectoryInExePath`，编辑器拿到这个环境、当前文件夹和控制台。其他模块都不启动程序（C）。“外部世界”一条指向这个例外，其他规则都保持 Troy 批准时的样子。第 5.2 节：`Settings` 一行写上 `editor`，由 F16 在 v0.2 加入。第 10 节：测试都不启动真正的编辑器，运行 `edit` 的测试设置 `edit` 搜索的 `PATH`，只让它找到替身编辑器。第 11 节列出 ADR-0012 和 ADR-0013。 |
 | 6.0 | 2026-11-21 | Troy 批准。 |
+| 6.1 | 2026-11-29 | 记下 F16 设计 1.1 版里 F 点的做法 1，针对 bug #132，由 Troy 随这一版决定（ADR-0014，提议中）。第 4 节：对 `edit` 的唯一例外还写明，在 Windows 上，`Popen` 启动编辑器期间，`edit` 通过 `ctypes` 把 `SEM_FAILCRITICALERRORS` 加到自己线程的错误模式里，然后把原来的模式改回去。第 8 节的“程序”一条：`edit` 只在启动编辑器的函数里引用 `ctypes`，用 `getattr` 读取 `ctypes.WinDLL`，只调用 `kernel32` 的 `GetThreadErrorMode` 和 `SetThreadErrorMode`，从不调用 `SetErrorMode`，所以编辑器什么也不继承。其他模块都不引用 `ctypes`。第 10 节：错误模式的测试通过 `monkeypatch` 替换 `ctypes.WinDLL`，所以它在 Linux 上和 CI 里都能运行；只有在 Windows 上手动检查，才能看出对话框确实不再弹出。第 11 节把 ADR-0014 列为提议中。其他规则都保持 Troy 批准时的样子，包括第 6 节；ADR-0013 仍是已接受。 |
+| 7.0 | 2026-11-29 | Troy 批准。 |
