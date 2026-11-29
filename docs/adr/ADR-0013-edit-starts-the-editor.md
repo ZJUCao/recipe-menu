@@ -1,8 +1,8 @@
 ---
 troy-doc: "ADR-0013"
 lang: "en"
-version: "1.0"
-updated: "2026-11-21"
+version: "1.1"
+updated: "2026-11-29"
 status: "Approved by Troy on 2026-11-21"
 mirror: "ADR-0013-edit-starts-the-editor.zh-CN.md"
 ---
@@ -12,6 +12,8 @@ mirror: "ADR-0013-edit-starts-the-editor.zh-CN.md"
 ## 1. Status
 
 Accepted. Troy accepted the decision on 2026-11-21, as option 1 of point C of the F16 design.
+
+ADR-0015, accepted on 2026-11-29 for bug #145, withdraws consequence 5 and sets how `edit` looks for a program without a folder part: only in the folders of `PATH` that are full paths, never in the current folder. The rest of this record holds.
 
 ## 2. Context
 
@@ -49,7 +51,7 @@ On Windows, Python's wait for a process does not wake for Ctrl+C, so a plain wai
 - ADR-0003 stays as Troy accepted it. Its rule that only `cli` reads the environment holds for every other module, and for every read of `edit` other than the search for the editor. `subprocess`, `shutil`, and `time` are standard modules (ADR-0001), so R16 has nothing to review.
 - The F16 design and test plan stay as Troy approved them in version 1.0. Choices 4, 5, 9, and 10 of the design, and the guard, the stand-in, and the watching and the raising `Popen` of the test plan, already follow option 1. No requirement, prototype, or scenario changes, and no test or code of an earlier feature changes.
 - The start of every other command does not load `subprocess` or `shutil`, which keeps about 11 to 15 ms out of it on Troy's PC, as the design review measured. ruff flags `S603` and `PLC0415` on the start of the editor, and each of those lines carries a `noqa` comment with its reason (F16 design, choice 4).
-- On Windows, a program of the editor's name in the folder where you run `edit` runs in place of the one on the `PATH`, unless `NoDefaultCurrentDirectoryInExePath` is set. Troy's terminal does not set it.
+- ADR-0015, accepted on 2026-11-29 for bug #145, withdraws this consequence, which read: "On Windows, a program of the editor's name in the folder where you run `edit` runs in place of the one on the `PATH`, unless `NoDefaultCurrentDirectoryInExePath` is set. Troy's terminal does not set it."
 - A batch editor, such as `code.cmd`, gets its arguments through `cmd.exe`. A data folder path that holds `%`, or that holds `&`, `|`, `<`, `>`, or `^` and no space, reaches it changed, and after `&` the rest of the path can run as a command (the design review, note 6). The design names only `%NAME%`. The ID never holds these characters, the data folder is your own choice, and the default data folder on Troy's PC holds none of them. An `.exe` editor, such as Notepad, gets every argument as written.
 - When `Popen` fails, the reason in the message is the system's own text, in the system's language, and on Windows it can hold a literal `%1` (the design review, note 2).
 - The rule "No network" of architecture 1 and the rules of architecture 7 are about the tool. What the editor does is its own doing, such as the text of open tabs, saved or not, that Windows 11 Notepad can keep to restore them.
