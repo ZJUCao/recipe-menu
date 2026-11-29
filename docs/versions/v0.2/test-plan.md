@@ -1,9 +1,9 @@
 ---
 troy-doc: "v0.2-test-plan"
 lang: "en"
-version: "0.4"
-updated: "2026-11-21"
-status: "Draft."
+version: "1.0"
+updated: "2026-11-29"
+status: "Accepted by Troy on 2026-11-29"
 mirror: "test-plan.zh-CN.md"
 ---
 
@@ -122,7 +122,9 @@ The baseline is the release test of v0.1.0 on Troy's PC on 2026-11-16, as its JU
 
 ## 5. Acceptance record
 
-None.
+| Date | Result | Troy's notes |
+| --- | --- | --- |
+| 2026-11-29 | Accepted as v0.2.0 | Accepted in chat without the device test: v0.2-S17, v0.2-S18, and v0.2-S19 were not run, because uv seemed not to be installed on Troy's PC. F14, F15, and F16 keep their status labels (R13). No bug deferred. |
 
 ## 6. Change log
 
@@ -132,3 +134,4 @@ None.
 | 0.2 | 2026-11-17 | From the F14 test plan, for the F14 design that Troy approved on 2026-11-17. v0.2-S14 expects the help of the F14 design, with the line of `menu suggest` and the second column 3 spaces further right. v0.2-S03, v0.2-S05, v0.2-S06, and v0.2-S07 give the words of the F14 design, v0.2-S04, v0.2-S05, and v0.2-S07 name the meals that get dishes, v0.2-S06 names the line `dishes = { dinner = 2 }`, and v0.2-S15 lets the folder `menus\` get a new modification time. The F14 points of "Where the plan waits for the designs" are settled. |
 | 0.3 | 2026-11-20 | From the F15 test plan, for the F15 design that Troy approved on 2026-11-20. The rule "Answers to `add`" says that `add` writes each answer after its prompt through a pipe, and how a step compares the lines of an F15 section. v0.2-S14 expects the help of the F15 design, with the line of `add` right after the line of `search` and the second column still after 24 columns, and its step 5 prints nothing on stdout. v0.2-S09 to v0.2-S11 give the words, the split of `Cooking oil 2 tbsp` and `Salt to taste`, and the exit codes of the F15 design. v0.2-S15 lets the folder `recipes\` get a new modification time. The F15 points of "Where the plan waits for the designs" are settled. |
 | 0.4 | 2026-11-21 | From the F16 test plan, for the F16 design that Troy approved on 2026-11-21. The rule "The stand-in editor" says that a stand-in that makes no change gets the question to press Enter, and that such a step gives an empty standard input. v0.2-S12 and v0.2-S13 give the first lines and the usage message of the F16 design. v0.2-S14 expects the help of the F16 design, with 24 lines and the line of `edit` right after the line of `add`. Step 3 of v0.2-S15 and v0.2-S16 gets an empty standard input and expects the question. v0.2-S19 accepts both ways that `edit` can wait for Notepad, and tells Troy to press Enter when `edit` asks. The F16 points of "Where the plan waits for the designs" are settled. |
+| 1.0 | 2026-11-29 | Accepted by Troy as v0.2.0. |
