@@ -1,8 +1,8 @@
 ---
 troy-doc: "v0.1-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-16"
+version: "1.1"
+updated: "2026-11-29"
 status: "Troy 已于 2026-11-16 验收"
 mirror-of: "test-plan.md"
 ---
@@ -47,7 +47,7 @@ mirror-of: "test-plan.md"
 | v0.1-S16 | 设置决定有哪几餐和默认份数。 | Claude | 起始：init 文件夹，`settings.toml` 里写着 `meals = ["breakfast", "lunch", "dinner"]` 和 `servings = 3`。1. 运行 `recipe-menu menu new 2026-W48`。2. 在新文件里，把 `"tomato-egg"` 放进周一早餐。3. 运行 `recipe-menu menu show 2026-W48`。4. 运行 `recipe-menu shop 2026-W48`。 | 步骤 1 的第二行是 `7 days with breakfast, lunch, and dinner, all empty.`，文件里每天都按这个顺序有早餐、午餐和晚餐。步骤 3 有 Day、Breakfast、Lunch 和 Dinner 四列，在 Mon 23 Nov 的早餐显示 `Tomato and egg stir-fry ×3`，最后一行是 `1 meal, 1 dish. ×n: servings.`。步骤 4 以 `Shopping list for 2026-W48, 23 to 29 November 2026: 1 meal, 1 dish` 开头。它在 Vegetables and fruit 下列出 Tomato 450 g 和 Scallion 2 stalks，再在 Eggs, dairy, and tofu 下列出 Egg 5 pieces。它的常备行是 `Not on the list, because they are in the pantry: Cooking oil, Salt, Sugar`。每个步骤的退出码都是 0。 |
 | v0.1-S17 | 用英文和中文生成这一周的购物清单。 | Claude | 起始：示例文件夹。1. 运行 `recipe-menu shop 2026-W47`。2. 运行 `recipe-menu shop 2026-W47 --lang zh`。 | 步骤 1 打印 F13“In English”一节的输出，退出码为 0。它把同一份清单用英文保存为 `shopping\2026-W47.md`，这是一份 Markdown 勾选清单，每一项一行 `- [ ]`。步骤 2 打印 F13“In Chinese”一节的输出，退出码为 0。它用 F13“The saved file”一节的文字替换这个文件，逐字节相同，为不带字节顺序标记的 UTF-8，换行符为 LF。之后 `shopping\` 里只有这一个文件。 |
 | v0.1-S18 | 不能相加的数量并列在同一行。 | Claude | 起始：示例文件夹，有三处改动。从 `pantry.toml` 里去掉 生抽。添加 `recipes\scallion-noodles.toml`：葱油拌面，Scallion oil noodles，2 份，标签为 快手 和 主食，食材为 面条 `200 g`、葱 `1 把` 和 生抽 `10 g`，两种语言各一个步骤。`menus\2026-W48.toml` 从周一到周五的晚餐依次是 red-braised-pork、tomato-egg、tomato-egg、tomato-egg-noodles 和 scallion-noodles，其他各餐都为空。1. 运行 `recipe-menu shop 2026-W48`。2. 运行 `recipe-menu shop 2026-W48 --lang zh`。 | 像 F13“Quantities that cannot be added”一节那样，步骤 1 有一行 Scallion，数量为 `5 stalks + 1 bunch`，还有一行 Soy sauce，数量为 `30 ml + 10 g`。步骤 2 有一行 葱，数量为 `5 根 + 1 把`，还有一行 生抽，数量为 `30 ml + 10 g`。两个步骤的退出码都是 0。 |
-| v0.1-S19 | 帮助、版本和命令行错误。 | Claude | 起始：步骤 1 到 3 没有数据文件夹，步骤 4 和 5 用示例文件夹。1. 运行 `recipe-menu --help`。2. 运行 `recipe-menu --help --lang zh`。3. 运行 `recipe-menu --version`。4. 运行 `recipe-menu list --lang fr`。5. 运行 `recipe-menu cook`。 | 步骤 1 打印 F05“Help in English”一节的第一个输出，步骤 2 打印 F05“Help in Chinese”一节的输出，步骤 3 打印 `recipe-menu 0.1.0`。步骤 1 到 3 的退出码为 0。步骤 4 和 5 打印 F05“Mistakes on the command line”一节的两个输出，退出码为 2。 |
+| v0.1-S19 | 帮助、版本和命令行错误。 | Claude | 起始：示例文件夹。步骤 1 到 3，即两种语言的帮助和版本，已移到 v0.2 测试方案的 [v0.2-S14](../v0.2/test-plan.zh-CN.md#2-端到端场景)，因为 v0.2 改变了帮助和版本。4. 运行 `recipe-menu list --lang fr`。5. 运行 `recipe-menu cook`。 | 步骤 4 和 5 打印 F05“Mistakes on the command line”一节的两个输出，退出码为 2。 |
 | v0.1-S20 | 选择数据文件夹。 | Claude | 起始：没有数据文件夹。`<B>` 是示例文件夹的一份副本，所在路径里有空格和汉字，比如 `<temp>\One Drive\菜谱`。`<C>` 是由 `recipe-menu init --data <C>` 创建的文件夹。1. 运行 `recipe-menu list --data <B>`。2. 把 `RECIPE_MENU_DATA` 设为 `<C>`，运行 `recipe-menu list`。3. 把 `RECIPE_MENU_DATA` 设为 `<C>`，运行 `recipe-menu list --data <B>`。4. 运行 `recipe-menu list`。5. 运行 `recipe-menu list --lang zh`。 | 步骤 1 和 3 打印 F09“List the recipes”一节的第一个输出。步骤 2 只列出 tomato-egg，最后一行是 `1 recipe.`。步骤 1 到 3 的退出码为 0。步骤 4 和 5 打印 F05“No data folder yet”一节的两个输出，退出码为 1。 |
 | v0.1-S21 | 语言取自设置。 | Claude | 起始：示例文件夹，`settings.toml` 里写着 `language = "zh"`。1. 运行 `recipe-menu list --tag 素`。2. 运行 `recipe-menu list --tag 素 --lang en`。3. 删掉 `settings.toml` 里的 `language` 一行，然后运行 `recipe-menu list --tag 素`。 | 步骤 1 和 2 打印 F05“The language from the settings”一节的两个输出。步骤 3 打印与步骤 2 相同的输出。每个步骤的退出码都是 0。 |
 | v0.1-S22 | 设置文件有错时命令停下。 | Claude | 起始：示例文件夹，`settings.toml` 里写着 `meals = ["lunch", "supper"]`。1. 运行 `recipe-menu list`。 | 提示以 F05“A broken settings file”一节的两行开头，命令的退出码为 1。 |
@@ -130,3 +130,4 @@ PT01 是唯一的性能指标（[需求 7.1](../../requirements.zh-CN.md#71-性�
 | 0.2 | 2026-11-15 | v0.1-S16 要求的英文常备行按目录的写法写出名称，即 `Cooking oil, Salt, Sugar`，因为 Troy 在 F13 设计里选了这样的一行。 |
 | 0.3 | 2026-11-16 | v0.1-S06 从示例文件夹开始，期望 F07“A syntax mistake”一节的输出保持原样，因为那一节现在也显示示例文件夹给出的警告。v0.1-S01 到 v0.1-S23 的步骤运行项目环境里的 `recipe-menu` 命令，而不是 `python -m recipe_menu`。 |
 | 1.0 | 2026-11-16 | Troy 验收为 v0.1.0。 |
+| 1.1 | 2026-11-29 | v0.1-S19 只保留步骤 4 和 5，即命令行错误。它的步骤 1 到 3，即帮助和版本，已移到 v0.2-S14，因为 v0.2 改变了帮助和版本，正如 v0.2 测试方案第 2 节所要求的。 |
