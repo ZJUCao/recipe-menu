@@ -1,9 +1,9 @@
-"""Finding and starting the editor, waiting for it, and the pause after an editor that ended."""
+"""Finding and starting the editor, waiting for it, and the pause after it ended at once."""
 
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from recipe_menu.app import Context
 from recipe_menu.commands.edit.messages import (
@@ -19,6 +19,38 @@ if TYPE_CHECKING:
 
 # The length of one step of waiting, in seconds. A wait of this length lets Ctrl+C through.
 WAIT_STEP = 0.5
+
+# The Windows flag that makes a start of a file that is not a program fail instead of opening a box.
+SEM_FAILCRITICALERRORS = 0x0001
+
+
+def _hold_flag() -> "tuple[Any, int] | None":
+    """Sets ``SEM_FAILCRITICALERRORS`` in the error mode of this thread, on Windows only.
+
+    Returns:
+        ``(kernel32, old mode)`` when the set gave a nonzero result, so that the mode can be put
+        back. ``None`` when ``ctypes.WinDLL`` does not exist or the set gave 0.
+    """
+    import ctypes  # noqa: PLC0415 - only the start of the editor needs it
+
+    win_dll = getattr(ctypes, "WinDLL", None)
+    if win_dll is None:
+        return None
+    kernel32 = win_dll("kernel32")
+    old = kernel32.GetThreadErrorMode()
+    if kernel32.SetThreadErrorMode(old | SEM_FAILCRITICALERRORS, None) == 0:
+        return None
+    return kernel32, old
+
+
+def _release_flag(held: "tuple[Any, int] | None") -> None:
+    """Puts the old error mode of the thread back, and ignores the result.
+
+    Args:
+        held: What ``_hold_flag`` gave.
+    """
+    if held is not None:
+        held[0].SetThreadErrorMode(held[1], None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +70,7 @@ def find_editor(context: Context) -> str | None:
     """Finds the program of the editor with ``shutil.which``.
 
     Args:
-        context: The settings, which name the editor, and the error stream.
+        context: The settings, which name the editor, the language, and the error stream.
 
     Returns:
         What ``shutil.which`` gave for ``context.settings.editor[0]``. When it gave ``None``, the
@@ -53,29 +85,41 @@ def find_editor(context: Context) -> str | None:
     return found
 
 
-def _start(context: Context, found: str, path: Path) -> "subprocess.Popen[bytes] | None":
+def _start(
+    context: Context, found: str, path: Path
+) -> "tuple[subprocess.Popen[bytes] | None, float]":
     """Starts the editor with the recipe's full path as its last argument.
 
+    The error mode of the thread has ``SEM_FAILCRITICALERRORS`` only while ``Popen`` runs. The
+    clock starts after the mode is set and before ``Popen``.
+
     Args:
-        context: The settings, which give the options, and the error stream.
+        context: The settings, which give the options, the language, and the error stream.
         found: The program that ``shutil.which`` found.
         path: The full path of the recipe's file.
 
     Returns:
-        The process. When ``Popen`` raised ``OSError``, the line ``EDITOR_NOT_STARTED`` has gone
-        to ``context.err`` and the result is ``None``.
+        The process and the start of the clock. When ``Popen`` raised ``OSError``, the line
+        ``EDITOR_NOT_STARTED`` has gone to ``context.err`` and the process is ``None``.
     """
     import subprocess  # noqa: PLC0415 - only this command needs it, and it loads slowly
 
+    held = _hold_flag()
+    began = time.monotonic()
     try:
-        return subprocess.Popen([found, *context.settings.editor[1:], str(path)])  # noqa: S603
+        try:
+            command = [found, *context.settings.editor[1:], str(path)]
+            process = subprocess.Popen(command)  # noqa: S603
+        finally:
+            _release_flag(held)
     except OSError as error:
         reason = error.strerror or type(error).__name__
         program = context.settings.editor[0]
         context.err.write(
             EDITOR_NOT_STARTED.render(context.lang, editor=program, reason=reason) + "\n"
         )
-        return None
+        return None, began
+    return process, began
 
 
 def _write_first_line(context: Context, path: Path) -> None:
@@ -124,8 +168,7 @@ def run_editor(context: Context, found: str, path: Path) -> Ended | int:
         How the editor ended, or 1 when it could not start, after its line went to
         ``context.err``.
     """
-    began = time.monotonic()
-    process = _start(context, found, path)
+    process, began = _start(context, found, path)
     if process is None:
         return 1
     _write_first_line(context, path)
