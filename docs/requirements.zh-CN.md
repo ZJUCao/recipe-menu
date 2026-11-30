@@ -1,9 +1,9 @@
 ---
 troy-doc: "requirements"
 lang: "zh-CN"
-version: "2.7"
-updated: "2026-11-30"
-status: "Troy 已于 2026-11-15 批准"
+version: "3.0"
+updated: "2026-11-29"
+status: "Troy 已于 2026-11-29 批准"
 mirror-of: "requirements.md"
 ---
 
@@ -292,3 +292,4 @@ flowchart LR
 | 2.5 | 2026-11-28 | F16 在 main 上通过测试。它的原型的前两段会话会打开记事本，并等 Troy 关闭它，所以真跑时跳过了它们；F16-T25 在 main 上用替身编辑器运行它们，Troy 会在 v0.2 发布测试里用记事本编辑。F05 原型的两段帮助在 `add` 后面列出了 `edit`，这是 Troy 在 F16 设计里的决定。 |
 | 2.6 | 2026-11-29 | F05 原型中 `--version` 那一行显示 `recipe-menu 0.2.0`，即 v0.2.0 发布的版本：F05 设计 2.11 规定发布时要提高版本号，bug #139 已在 `pyproject.toml` 和 `__version__` 中把它提高。 |
 | 2.7 | 2026-11-30 | CI 在 Linux 和 Windows 上运行测试（第 7 节），对应 Troy 在 v0.2.0 回顾中选定、并于 2026-11-29 连同这一行一起批准的项目规则 P02。Q9 保留 2026-11-09 的决定。 |
+| 3.0 | 2026-11-29 | Troy 批准。 |
