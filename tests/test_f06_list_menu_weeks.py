@@ -172,13 +172,13 @@ def test_f06_t27_a_menus_folder_that_cannot_be_listed_gives_no_weeks_and_one_pro
     check_weeks(DataFolder(tmp_path / "missing"), [], [bad(None, M_FOLDER_MISSING, "menus")])
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="A folder on Windows cannot hold 2026-W47.toml and 2026-w47.toml side by side. "
-    "CI runs this case on Linux.",
-)
+@pytest.mark.only_on("linux")
 def test_f06_t28_only_the_exact_name_gives_the_week_on_linux(example_folder: DataFolder) -> None:
-    """Three names that differ in case sit side by side, and only ``2026-W47.toml`` is read."""
+    """Three names that differ in case sit side by side, and only ``2026-W47.toml`` is read.
+
+    Linux only: a folder on Windows cannot hold 2026-W47.toml and 2026-w47.toml side by side. CI
+    runs this case on Linux.
+    """
     example = example_folder
     put_menu(example, "[monday]", 'dinner = ["rice"]', name="2026-w47")
     touch(example.menus, "2026-W47.TOML")

@@ -11,6 +11,7 @@ here calls an interface of a command when the module is imported. At import the 
 numbers, texts, a list and tuples of texts, a path, and functions.
 """
 
+import os
 import statistics
 import sys
 import time
@@ -43,8 +44,12 @@ _EXAMPLE_CATALOG = Path(__file__).parent / "data" / "example" / "catalog.toml"
 
 
 def time_limit() -> float:
-    """Gives the limit of F07-T25, F09-T28, and F09-T29 in seconds: 1 on Windows, 3 otherwise."""
-    return 1.0 if sys.platform == "win32" else 3.0
+    """Gives the limit of every PT01 case in seconds, as section 3 of the F07 test plan says.
+
+    The limit is 1 second on Troy's PC: Windows with the environment variable ``CI`` unset or
+    empty. It is 3 seconds on every CI runner, Linux or Windows, where ``CI`` is set.
+    """
+    return 1.0 if sys.platform == "win32" and not os.environ.get("CI") else 3.0
 
 
 def _catalog() -> str:

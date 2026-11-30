@@ -99,15 +99,15 @@ def test_f04_t50_a_capital_in_the_ending_gives_an_error_sorted_by_the_whole_name
     check_problems(problems, [err(None, M_TOML_ENDING, f"menus/{name}") for name in ordered])
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="Windows compares file names without case, so rice.TOML there is rice.toml, and a "
-    "folder cannot hold the three files. CI runs this case on Linux.",
-)
+@pytest.mark.only_on("linux")
 def test_f04_t51_three_files_that_differ_in_case_give_one_name_and_two_errors(
     folder: DataFolder,
 ) -> None:
-    """``rice.toml`` is the recipe, and ``rice.TOML`` and ``rice.Toml`` are errors, in order."""
+    """``rice.toml`` is the recipe, and ``rice.TOML`` and ``rice.Toml`` are errors, in order.
+
+    Linux only: Windows compares file names without case, so rice.TOML there is rice.toml, and a
+    folder cannot hold the three files. CI runs this case on Linux.
+    """
     write(folder.recipes / "rice.toml", dish_text())
     touch(folder.recipes, "rice.TOML", "rice.Toml")
     expected = [
