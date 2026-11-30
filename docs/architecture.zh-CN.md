@@ -1,7 +1,7 @@
 ---
 troy-doc: "architecture"
 lang: "zh-CN"
-version: "8.0"
+version: "9.0"
 updated: "2026-11-29"
 status: "Troy 已于 2026-11-29 批准"
 mirror-of: "architecture.md"
@@ -13,7 +13,7 @@ mirror-of: "architecture.md"
 
 ## 1. 背景和约束
 
-- **先 Windows，CI 用 Linux。** 工具运行在 Troy 的 Windows 11 电脑上，在 Windows Terminal 里使用 Windows PowerShell 5.1 和 PowerShell 7。CI 也在 Linux 上运行测试（[需求 7](requirements.zh-CN.md#7-非功能需求)）。所以代码和测试都用 `pathlib` 构造路径，同一套测试在两个系统上都能通过。
+- **先 Windows，CI 用 Linux 和 Windows。** 工具运行在 Troy 的 Windows 11 电脑上，在 Windows Terminal 里使用 Windows PowerShell 5.1 和 PowerShell 7。CI 在 Linux 和 Windows 上都运行测试（[需求 7](requirements.zh-CN.md#7-非功能需求)，ADR-0016）。所以代码和测试都用 `pathlib` 构造路径，同一套测试在两个系统上都能通过，只有少数只能在一个系统上运行的测试除外（第 10 节）。
 - **PATH 上的一个命令。** 在 PowerShell 里从任何文件夹都能运行 `recipe-menu`（[需求 7](requirements.zh-CN.md#7-非功能需求)）。Troy 用 `uv tool install` 安装它（ADR-0006）。
 - **中文文字。** 数据文件是 UTF-8，带不带字节顺序标记都可以。不改任何 Windows 设置，中文在 Windows Terminal 里也能正确显示；在对齐的表格里，一个汉字占两列（[需求 7](requirements.zh-CN.md#7-非功能需求)，ADR-0004）。
 - **不用网络。** 工具从不使用网络（[需求 7](requirements.zh-CN.md#7-非功能需求)）。没有模块引用网络库，技术栈里也没有哪一部分在运行时需要网络。
@@ -38,7 +38,7 @@ mirror-of: "architecture.md"
 | 环境 | Python 语言包的 mamba 环境，由 uv 安装 `requirements-dev.lock`。 | troy-mode 对 Python 项目的规定。不建 `.venv` 文件夹。 |
 | 构建 | hatchling、包 `src/recipe_menu`，以及 `pyproject.toml` 里的控制台脚本 `recipe-menu = "recipe_menu.cli:main"`。 | 语言包的构建后端。控制台脚本由 F05 加入。 |
 | 安装 | 用 `uv tool install` 从发布标签安装（ADR-0006）。 | uv 在语言包的环境里。工具有自己的环境，所以在分支上开发不会改变已安装的命令。 |
-| 检查 | ruff、严格模式的 mypy、pytest 和 coverage.py，使用语言包的设置。 | 语言包的 CI 作业运行它们。troy-check 直接在代码上检查 R04 到 R07，并读取测试报告和覆盖率报告来检查 R09 到 R11。 |
+| 检查 | ruff、严格模式的 mypy、pytest 和 coverage.py，使用语言包的设置。 | 语言包的 CI 作业在 Linux 上运行它们。troy-check 直接在代码上检查 R04 到 R07，并读取测试报告和覆盖率报告来检查 R09 到 R11。项目自己的作业 `windows-code` 放在 `.github/workflows/project-rules.yml` 里，由项目规则 P02 加入；它在 Windows 上运行 ruff、mypy、pytest 和 `troy-check code`，不用 coverage.py。所以 R11 的覆盖率像以前一样只判断一次，由 Linux 作业判断（ADR-0016）。 |
 
 ## 3. 模块
 
@@ -257,13 +257,13 @@ flowchart TD
 - 示例数据：`tests/data/example/` 存放 `docs/prototypes/example-data.md` 里完整的示例数据文件夹，包括全部七个菜谱和 `2026-W47` 的菜单。一个 fixture 把它复制到 `tmp_path`，所以没有测试会改动仓库或碰到 `~/recipe-menu`。
 - 在测试进程里运行：测试用命令的参数、数据文件夹、一个固定的日期和字符串流调用 `recipe_menu.cli.main`，然后检查退出码和文字。原型里的日期是 2026 年 11 月 10 日，星期二。
 - 命令启动的程序：`tests/` 和 `version-tests/` 里的测试都不启动真正的编辑器，也都不需要控制台。运行 `edit` 的测试自己设置 `edit` 搜索的 `PATH`，因为 `main(environ={})` 不能让 `edit` 避开进程的 `PATH`，相对的文件夹部分也从进程的当前文件夹算起（第 8 节）。它只让 `edit` 找到一个替身编辑器，即一个不开窗口的脚本，由设置写出，或者由测试放到这个 `PATH` 上。在 `tests/` 里，运行 `edit` 的测试都在一个守卫下运行：它通过 `monkeypatch` 把 `PATH` 和当前文件夹都设成空文件夹。所以忘了写键 `editor` 的测试，在有记事本的 Windows 上也找不到编辑器，相对的文件夹部分也从一个空文件夹算起，而不是从仓库算起。F16 测试计划给出替身和守卫。查找编辑器的测试在当前文件夹里放一个和编辑器同名的替身，检查对于不带文件夹部分的程序，`edit` 从不运行它：一次删掉 `NoDefaultCurrentDirectoryInExePath`，一次让 `PATH` 带一个相对条目；相对条目在 Linux 上也会找到当前文件夹，所以 CI 会运行这个检查（ADR-0015）。只有 Troy 在自己电脑上手动运行的场景才启动真正的编辑器，比如记事本。`edit` 在 Windows 上设置的错误模式（第 8 节，ADR-0014）由一个测试检查：它通过 `monkeypatch` 把 `ctypes.WinDLL` 换成一个替身，替身的 `kernel32` 保存一个模式，所以这个测试在 Linux 上和 CI 里都能运行。只有在 Windows 上手动检查，才能看出对话框确实不再弹出，因为让对话框弹出来的测试会一直等人点击。
-- 两个系统：每个测试在 Linux 和 Windows 上都能通过，预期的路径由 `pathlib` 构造。只能在一个系统上运行的用例，要在测试计划里写明原因。
-- 控制台：CI 机器都没有 Windows 控制台。所以版本测试计划请 Troy 在 Windows Terminal 里，用 Windows PowerShell 5.1 和 PowerShell 7 检查中文输出。
-- 性能（PT01）：一个辅助函数在 `tmp_path` 里生成有 1,000 个菜谱、300 种食材和 52 个周菜单的数据文件夹。测试用 `python -m recipe_menu` 把每个命令从启动到退出运行 5 次，取中位数。它在 Troy 的电脑上运行（R14）。放在 `tests/` 里的性能用例也会在 CI 的 Linux 上运行，而那台机器不是固定的。所以测试经理要给这样的用例留出在那里也成立的余量，或者把它放进 `version-tests/`。
+- 两个系统：CI 在 Linux 上由语言包的作业运行测试，在 Windows 上由项目的作业 `windows-code` 运行测试（第 2 节，ADR-0016）。每个测试在两个系统上都能通过，预期的路径由 `pathlib` 构造。只能在一个系统上运行的测试带 `@pytest.mark.only_on("linux")` 或 `@pytest.mark.only_on("win32")`，并在测试计划里写明原因。`tests/conftest.py` 里的两个钩子注册并应用这个标记。在另一个系统上，pytest 不选中这个测试，所以它既不运行，也不出现在那个作业的 JUnit 报告里。它是不选中，而不是跳过，所以 R10 在每个作业里都成立：每份报告只含必须在该系统上通过的测试，测试所属系统的作业运行它。没有测试按系统带 `skipif`。标记的值不是 `linux` 或 `win32` 时，运行会停下，所以写错的值藏不住测试。每个作业的 troy-check 只读自己作业的报告。所以只能在 Windows 上运行的测试不能是一个 bug 唯一的复现测试，否则 Linux 作业在检查 R09 时找不到这个 bug 的测试。
+- 控制台：CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出。所以版本测试计划请 Troy 在 Windows Terminal 里，用 Windows PowerShell 5.1 和 PowerShell 7 检查中文输出。
+- 性能（PT01）：一个辅助函数在 `tmp_path` 里生成有 1,000 个菜谱、300 种食材和 52 个周菜单的数据文件夹。测试用 `python -m recipe_menu` 把每个命令从启动到退出运行 5 次，取中位数。它在 Troy 的电脑上运行（R14）。放在 `tests/` 里的性能用例也会在 CI 的 Linux 和 Windows 上运行，而这些机器都不是固定的。所以测试经理要给这样的用例留出在两个 CI 系统上也成立的余量，或者把它放进 `version-tests/`。1 秒的限制是给 Troy 的电脑的。Windows 的 CI 机器不是 Troy 的电脑，所以在 CI 机器上，这样的用例用 CI 的余量，而不是 1 秒的限制（ADR-0016）。
 
 ## 11. 决策记录
 
-Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。ADR-0014 针对 bug #132，Troy 批准列出它的架构、同时批准 F16 设计 1.1 版的 F 点时，它即被接受。ADR-0015 针对 bug #145，Troy 批准列出它的架构、同时批准 F16 设计为这个 bug 做的修改时，它即被接受。每份记录的状态见表中它的一行。
+Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。ADR-0014 针对 bug #132，Troy 批准列出它的架构、同时批准 F16 设计 1.1 版的 F 点时，它即被接受。ADR-0015 针对 bug #145，Troy 批准列出它的架构、同时批准 F16 设计为这个 bug 做的修改时，它即被接受。ADR-0016 针对 Troy 于 2026-11-29 批准的项目规则 P02，Troy 批准列出它的架构时，它即被接受。每份记录的状态见表中它的一行。
 
 | ADR | 标题 | 状态 |
 | --- | --- | --- |
@@ -282,6 +282,7 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | ADR-0013 | edit 启动设置里写的编辑器 | 已接受 |
 | ADR-0014 | edit 启动编辑器期间设置自己线程的错误模式 | 已接受 |
 | ADR-0015 | edit 只在 PATH 里写成完整路径的文件夹中查找不带文件夹部分的编辑器 | 已接受 |
+| ADR-0016 | CI 也在 Windows 上运行代码检查，放在项目自己的工作流里 | 已接受 |
 
 ## 12. 修改记录
 
@@ -304,3 +305,5 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | 7.0 | 2026-11-29 | Troy 批准。 |
 | 7.1 | 2026-11-29 | 记下 Troy 于 2026-11-29 针对 bug #145 做出的决定，即 v0.2.0 发布 PR 上那次上报的选项 A，以及 issue #145 的规则，由 Troy 随这一版批准（ADR-0015，提议中）。第 4 节：对 `edit` 的唯一例外写明，它读取进程的 `PATH`，对于不带文件夹部分的程序，只在这个 `PATH` 里写成完整路径的文件夹中查找，从不在当前文件夹里找。第 6 节：找不到的编辑器，是 `shutil.which` 在 `edit` 查找的每个地方都给出 `None` 的编辑器。第 8 节的“程序”一条：带文件夹部分的程序（由 `os.path.dirname` 判断）像以前一样在这个路径上查找。不带文件夹部分的程序，用 `shutil.which` 按顺序在 `PATH` 里每个写成完整路径的文件夹中查找，`edit` 跳过相对条目和空条目，`PATH` 没有设置时也没有文件夹可找。对于这样的程序，它从不在当前文件夹里找，在每个系统上都是这样，不管 `NoDefaultCurrentDirectoryInExePath` 怎么设。`edit` 自己读取 `PATH`，`shutil.which` 也不再为 `edit` 读取 `NoDefaultCurrentDirectoryInExePath`。第 10 节：守卫的空当前文件夹让相对的文件夹部分远离仓库；查找编辑器的测试在当前文件夹里放一个替身，检查它从不运行。第 11 节把 ADR-0015 列为提议中。ADR-0013 仍是已接受，ADR-0015 撤回它的影响 5。其他规则都保持 Troy 批准时的样子。 |
 | 8.0 | 2026-11-29 | Troy 批准。 |
+| 8.1 | 2026-11-30 | 记下 Troy 于 2026-11-29 在 v0.2.0 回顾里按架构师提案的选项 A 批准的项目规则 P02（ADR-0016，提议中），以及 Troy 随它一起批准的需求 7 的那一行：CI 在 Linux 和 Windows 上运行测试。第 1 节：CI 在 Linux 和 Windows 上运行。第 2 节的“检查”一行：项目的作业 `windows-code`（在 `.github/workflows/project-rules.yml` 里）在 Windows 上运行 ruff、mypy、pytest 和 `troy-check code`，R11 的覆盖率只由 Linux 作业判断。第 10 节的“两个系统”：只能在一个系统上运行的测试带 `@pytest.mark.only_on("linux")` 或 `@pytest.mark.only_on("win32")`，由 `tests/conftest.py` 里的两个钩子注册并应用。另一个系统不选中它，所以 R10 在每个作业里都成立；没有测试按系统带 `skipif`。只能在 Windows 上运行的测试不能是一个 bug 唯一的复现测试。第 10 节的“控制台”：CI 的作业都不在 Windows Terminal 里显示输出；CI 现在也在 Windows 上运行，这样写，请 Troy 手动检查的理由仍然成立。第 10 节的“性能”：CI 在两个系统上运行，机器都不固定，1 秒的限制是给 Troy 的电脑的。第 11 节把 ADR-0016 列为提议中。其他规则都保持 Troy 批准时的样子。 |
+| 9.0 | 2026-11-29 | Troy 批准。 |
