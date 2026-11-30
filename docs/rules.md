@@ -1,9 +1,9 @@
 ---
 troy-doc: "rules"
 lang: "en"
-version: "2.3"
-updated: "2026-11-29"
-status: "Approved by Troy on 2026-11-16"
+version: "3.0"
+updated: "2026-11-30"
+status: "Approved by Troy on 2026-11-30"
 mirror: "rules.zh-CN.md"
 ---
 
@@ -44,7 +44,7 @@ mirror: "rules.zh-CN.md"
 | R22 | The description of every interface design, test plan, requirements, and architecture PR opens with a summary for Troy, in Chinese and then English: what changes for Troy, each point Troy decides with a recommendation, and the risks. Each language has at most 2,000 characters (`[summary] max_chars` in `.troy-mode/config.toml`) and holds no internal IDs. | Hard | CI | troy-mode | 2026-11-15 |
 | R23 | In a command that troy-mode runs, Python never reads its program from standard input: no `python -`, no `python -i`, and no `python` without a script, `-c`, or `-m`, whatever feeds standard input (a heredoc, a pipe, `/dev/null`, or nothing). Such a run can hang at Python's interactive prompt. Write the script to a file in the scratchpad and run that file with the project's Python. | Hard | Hook (refuses the command before it starts) | troy-mode | 2026-11-28 |
 | R24 | A PR merges only when its branch holds the latest `origin/main` and its checks passed on that head commit. When `main` has moved since the push, troy-mode rebases, pushes, and waits for the checks again, so two PRs that pass alone never break `main` together. | Process | troy-mode | troy-mode | 2026-11-29 |
-| P01 | The doc comment of a test support module, a helper module in `tests/` or `version-tests/` that holds no tests, says what the module is for and the limits it keeps, such as calling no interface at import. It names none of the functions, classes, or constants that it holds or imports, or that the tests take from other modules: each of those says what it does in its own doc comment. A limit may name the interface or value that the module keeps away from. A PR that changes a support module brings its doc comment in line. | Review | Test Manager and Code Reviewer | project | 2026-11-16 |
+| P01 | The doc comment of a test support module, a Python file in `tests/` or `version-tests/` that pytest collects no tests from (its name matches neither `test_*.py` nor `*_test.py`), says what the module is for and the limits it keeps, such as calling no interface at import. It names none of the functions, classes, or constants that it holds or imports, or that the tests take from other modules: each of those says what it does in its own doc comment. A limit, which says what the module does not do, may name the interface or value that the module keeps away from, even one that it imports. A PR that changes a support module brings its doc comment in line. | Review | Test Manager and Code Reviewer. CI checks the names in the doc comment: the step P01 of `.github/workflows/project-rules.yml` fails when the doc comment holds, in backticks or as a bare word with a `_` or two capital letters, a name that the module defines at its top level, or one that it imports from another module outside a sentence with a word such as no, not, nothing, or never. | project | 2026-11-16 |
 
 ## 3. Change log
 
@@ -56,3 +56,4 @@ mirror: "rules.zh-CN.md"
 | 2.1 | 2026-11-19 | troy-mode's rules brought up to tstack 0.7.4. |
 | 2.2 | 2026-11-28 | troy-mode's rules brought up to tstack 0.20.1. |
 | 2.3 | 2026-11-29 | troy-mode's rules brought up to tstack 0.21.0. |
+| 3.0 | 2026-11-30 | Changed P01, as Troy approved on 2026-11-29 from the v0.2.0 retrospective: the step P01 of `.github/workflows/project-rules.yml` checks the names in the doc comments of test support modules, and the rest of P01 stays a review. The two files that broke the check were fixed in #154 first, so the check has no baseline. Existing code: fixed by cleanup PRs. |
