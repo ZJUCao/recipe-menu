@@ -1,4 +1,4 @@
-"""Helpers that the F15 tests share: the calls of ``add``, the answer streams, and the changes.
+"""Helpers that the F15 tests share: the add command calls, the answer streams, and the changes.
 
 The module runs the command line with a stream of answers, and makes the streams that stand in for
 a console, for a pipe that has no answers to give, for another window that changes the data

@@ -2,7 +2,7 @@
 
 The module holds the fault harness that stands in for the calls of the system on a folder, the
 exceptions that the harness raises, the steps and records of a data folder, the trees of a
-folder, and the message from the system. It runs ``init`` through the command line and turns
+folder, and the message from the system. It runs the init command through the command line and turns
 Ctrl+C into a failure, checks a failed creation and the file of a problem, and makes the links
 and hidden files. The expected texts of the test plan are in ``f08_texts``. It calls no
 interface of F08 and makes no ``Creation`` when it is imported. At import the module holds texts,
