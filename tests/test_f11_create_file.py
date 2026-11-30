@@ -1,6 +1,5 @@
 """Tests of F11 for create_file: the example, the checks, a new file, and the names (T07 to T11)."""
 
-import sys
 from pathlib import Path
 
 import pytest
@@ -164,13 +163,14 @@ def test_f11_t10_an_entry_that_differs_only_in_case_gives_exists_and_changes_not
             assert after[key] == value, key
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32", reason="Windows cannot hold two names that differ only in case"
-)
+@pytest.mark.only_on("linux")
 def test_f11_t11_the_exact_name_counts_first_and_then_the_first_match_in_sorted_order(
     tmp_path: Path,
 ) -> None:
-    """Three folders of Linux with several matches: the entry that ``create_file`` names."""
+    """Three folders of Linux with several matches: the entry that ``create_file`` names.
+
+    Linux only: Windows cannot hold two names that differ only in case.
+    """
     inputs = [
         (["2026-w47.toml", "2026-W47.TOML"], "2026-W47.TOML"),
         (["2026-w47.toml", "2026-W47.toml", "2026-W47.TOML"], "2026-W47.toml"),

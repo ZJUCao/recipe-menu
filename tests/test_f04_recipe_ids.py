@@ -1,7 +1,6 @@
 """Tests of F04 for is_recipe_id and list_recipe_ids (T06 to T13)."""
 
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
@@ -172,13 +171,13 @@ def test_f04_t11_names_that_break_the_rule_give_not_a_recipe_id(folder: DataFold
     check_problems(problems, expected)
 
 
-@pytest.mark.skipif(
-    sys.platform == "win32",
-    reason="Windows may open the console device for con.toml, and a folder there cannot hold "
-    "CON.toml and con.toml side by side. CI runs this case on Linux.",
-)
+@pytest.mark.only_on("linux")
 def test_f04_t12_a_device_name_gives_reserved_recipe_id(folder: DataFolder) -> None:
-    """Only a name that is exactly a device name of rule 4 gets RESERVED_RECIPE_ID."""
+    """Only a name that is exactly a device name of rule 4 gets RESERVED_RECIPE_ID.
+
+    Linux only: Windows may open the console device for con.toml, and a folder there cannot hold
+    CON.toml and con.toml side by side. CI runs this case on Linux.
+    """
     names = (
         "con",
         "CON",
