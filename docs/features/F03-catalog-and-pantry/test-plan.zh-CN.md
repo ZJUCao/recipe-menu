@@ -1,8 +1,8 @@
 ---
 troy-doc: "F03-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-11"
+version: "1.1"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-11 批准"
 mirror-of: "test-plan.md"
 ---
@@ -176,7 +176,7 @@ mirror-of: "test-plan.md"
 | 既没有 `lineno`、文字末尾也没有位置的 `TOMLDecodeError`。 | 只有不是由 `tomllib` 抛出的 `TOMLDecodeError` 才可能两者都没有（2.3），所以没有文件会导致它。 |
 | 以后的 Python 新加的原因。 | Python 3.13 和 3.14 没有这样的原因。F03-T32 检查表里没有列出的原因给出 `NOT_TOML`。 |
 | 点号分隔的部分超过 1,000 个的键给出的 `NESTED_TOO_DEEPLY`。 | Python 3.13.18 对这样的键抛出 `RecursionError`，Python 3.14.3 能解析它（2.3）。F03-T35 用嵌套，两个版本上都会抛出。 |
-| 路径里的文件夹拒绝访问时的 `ACCESS_DENIED`。 | Windows 上没有简单的办法让测试拒绝它自己的用户访问一个文件夹。只在 Linux 上运行的用例在 Windows 上会被跳过，而 R10 要求每个已验收的测试都通过。F03-T17 在两个系统上都拒绝访问文件本身。 |
+| 路径里的文件夹拒绝访问时的 `ACCESS_DENIED`。 | Windows 上没有简单的办法让测试拒绝它自己的用户访问一个文件夹。现在可以有只在 Linux 上运行的用例：它带 `@pytest.mark.only_on("linux")`，pytest 在 Windows 上不选中它（架构 10）。但针对 P02 的更新不添加用例，而 F03-T17 已经在两个系统上通过拒绝访问文件本身检查 `ACCESS_DENIED`。 |
 | 路径含有 `..` 时的 `relative` 和 `read_toml`，比如 `root / ".." / "x"`。 | 设计 2.1 把 `relative` 定义为 `path.relative_to(root)`，它比较两个路径的各个部分，不解析 `..`。F03 的调用方传入的每个路径都来自 `DataFolder`，而它的方法拒绝 `..`（F03-T03）。 |
 | 只在一个系统上是绝对路径的 `Problem` 文件，比如 `Path("/rice.toml")`。 | 这个路径在 Linux 上是绝对路径，在 Windows 上是相对路径。F03-T08 用 `tmp_path`，它在两个系统上都是绝对路径。 |
 | F13 原型里英文的常备食材一行。 | 设计第 2 节把它留给 F13 的设计。 |
@@ -191,3 +191,4 @@ mirror-of: "test-plan.md"
 | --- | --- | --- |
 | 0.1 | 2026-11-11 | 初稿。 |
 | 1.0 | 2026-11-11 | Troy 批准。 |
+| 1.1 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求 7，架构 10，ADR-0016）。第 4 节里关于路径里的文件夹拒绝访问时的 `ACCESS_DENIED` 的一行原来说只在 Linux 上运行的用例在 Windows 上会被跳过。现在这样的用例会带 `@pytest.mark.only_on("linux")`，在 Windows 上不被选中。所以这一行现在说针对 P02 的更新不添加用例，而 F03-T17 已经在两个系统上对文件本身检查 `ACCESS_DENIED`。这一行保留它关于 Windows 的原因。没有用例改变。 |

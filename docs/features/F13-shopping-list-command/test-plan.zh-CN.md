@@ -1,8 +1,8 @@
 ---
 troy-doc: "F13-test-plan"
 lang: "zh-CN"
-version: "1.1"
-updated: "2026-11-17"
+version: "1.2"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-15 批准"
 mirror-of: "test-plan.md"
 ---
@@ -33,7 +33,7 @@ C 点在 F13-T05、F13-T09、F13-T12、F13-T16 和 F13-T21 里：`shopping` 处�
 
 **R09。** mock 定义了每条消息和带全部字段的 `SHOP_COMMAND`，把这一项加进 `COMMANDS`，并把 `replace_file` 和 `PARENT_NOT_A_FOLDER` 加进 `datafile`。它的 `replace_file` 什么都不碰，给出 `FileCreation(FileOutcome.CREATED)`，它的 `run` 不读文件，什么都不写，什么都不抛，并给出 0（设计第 2 节）。所以只检查 `SHOP_COMMAND` 的字段、帮助、某条消息、退出码 0、空的错误流，或者 `replace_file` 给出 `CREATED` 的测试，会在 mock 上通过。只检查 `cli` 在运行 `shop` 之前所做的事情的测试也一样：缺少数据文件夹、损坏的设置、`shop 2026-W47 2026-W48`、`shop --tag x` 和 `shop next --help`。只检查 `shop` 没有改动文件、`shopping\` 仍然为空、保存失败后旧文件还在，或者没有留下 `.tmp` 文件的测试也一样（架构师说明 4）。每个检查这类内容的用例，也检查 mock 弄错的东西：`shop` 的输出，退出码 1、2 或 130，`run` 抛出的 `UsageError`，保存的文件的字节，新的 `shopping\`，`replace_file` 的结果或问题，`replace_file` 抛出的错误，或者故障工具记录的调用。F13-T01、F13-T02、F13-T05、F13-T08、F13-T12、F13-T14、F13-T16、F13-T18、F13-T19、F13-T21、F13-T22、F13-T24 和 F13-T27 只在一个 mock 会弄错的结果旁边检查这类内容。每个期望 `shop` 给出退出码 0 的用例都检查完整的输出，这个输出从不为空。每个期望 `CREATED` 的用例都检查文件的字节或者调用记录。`tests/f13_support.py`、`tests/f13_texts.py` 和 `tests/f13_blocks.py` 在被导入时不调用 F13 的任何接口。
 
-**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试。问题用系统的路径分隔符写出它的文件。所以在预期的一行里，`menus/2026-W47.toml` 代表 `str(Path("menus", "2026-W47.toml"))`，以用例的某个文件夹开头的路径，比如 `X/shopping/2026-W47.md`，代表 `tmp_path` 下这个完整路径的 `str`。`shop` 的输出只在最后一行里有路径，所以它们的各列在两个系统上宽度相同。中文输出里每个汉字占两列。涉及两个系统不同之处的输入，由用例写出每个系统给出的结果：
+**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 在 Linux 和 Windows 上运行每个用例（架构第 10 节，ADR-0016）。问题用系统的路径分隔符写出它的文件。所以在预期的一行里，`menus/2026-W47.toml` 代表 `str(Path("menus", "2026-W47.toml"))`，以用例的某个文件夹开头的路径，比如 `X/shopping/2026-W47.md`，代表 `tmp_path` 下这个完整路径的 `str`。`shop` 的输出只在最后一行里有路径，所以它们的各列在两个系统上宽度相同。中文输出里每个汉字占两列。涉及两个系统不同之处的输入，由用例写出每个系统给出的结果：
 
 - 移到一个文件夹上（F13-T09 和 F13-T21）。把一个文件用真正的 `os.replace` 移到一个文件夹上，在两个系统上都会失败：Windows 上是 `PermissionError`，得到 `FILE_WRITE_DENIED`；Linux 上是 `IsADirectoryError`，得到带 `Is a directory` 的 `FILE_WRITE_ERROR`。用例用 `tests/f13_support.py` 的 `move_message`（见下文）从系统取得消息，就像 F08-T07 用 `system_message` 取得失败的 `mkdir` 的消息。
 - 别的程序正打开着的清单文件（F13-T21）。Windows 拒绝移动，这次运行给出带 `FILE_WRITE_DENIED` 的失败的几行，保留旧的字节。Linux 替换这个文件，这次运行给出清单。测试经理在 Troy 的电脑上用 Python 3.13.18 做了这次移动：移到一个被 `open(path, "rb")` 打开着的文件上时，`os.replace` 抛出了带 `Access is denied` 的 `PermissionError`。
@@ -537,7 +537,7 @@ PS> recipe-menu shop 2026-W49 --lang zh
 | F13-T27 | 集成 | `recipe-menu shop`、`main` | 在 `main` 上为 `shop` 运行 v0.1-S23。同一周运行两次只改变 `shopping\2026-W47.md`，`shopping\` 里没有别的文件。`home` 下和当前文件夹下的其他每个文件和文件夹都保留它的字节和修改时间。不保存任何东西的 `shop` 各行什么都不改变（2.2 的副作用，选择 6）。 | `home / "recipe-menu"` 处一份带空的 shopping 的新示例副本，以及用 `monkeypatch.chdir` 进入的空的当前文件夹 `tmp_path / "cwd"`。在这些行之前、第一组之后、第二组的每次运行之后，用 `tests/f07_support.py` 的 `snapshot` 给 `home` 和当前文件夹拍快照。1. 不带文件夹：`shop 2026-W48`、`shop 2026-W99`、`shop --help` 和 `shop --tag x`。2. 不带文件夹：`shop 2026-W47`，运行两次。 | 1. `(1, err [NO_MENU(2026-W48)])`、`(2, err [NOT_A_WEEK("2026-W99")])`、带用真正的 `COMMANDS`、不带文件夹运行 `--help` 得到的文本的退出码 0，以及带 F13-T22 里 `shop --tag x` 那两行的退出码 2。1 之后的快照等于它之前的快照。2. 每次运行都给出 `(0, out SHOP_47(home/recipe-menu/shopping/2026-W47.md))`。每次运行之后，`home` 的快照等于这次运行之前的快照，只有 `recipe-menu/shopping`（修改时间可能改变）和 `recipe-menu/shopping/2026-W47.md`（内容是 `FILE_47`）除外。`recipe-menu/shopping` 只有 `2026-W47.md`，当前文件夹的快照不变。 |
 | F13-T28 | 集成 | `python -m recipe_menu` | 真正的入口用真正的命令运行 `shop`。不管 Python 给流的编码是什么，它都把输出以 UTF-8 写到 stdout，把保存的文件写成 UTF-8，把退出码 1 或 2 的消息写到 stderr（2.2，F05 设计 2.9）。 | `tests/f05_support.py` 的 `run_module`，它把 `HOME` 和 `USERPROFILE` 设成 `tmp_path / "home"`，把 `PYTHONIOENCODING` 设成 `ascii`。用 `example`：1. `shop 2026-W47 --lang zh --data <example>`。2. `shop 2026-W47 --data <example>`。3. `shop 2026-W99 --lang zh --data <example>`。4. 用 `data=example.root`（它设置 `RECIPE_MENU_DATA`）运行 `shop 2026-W48`。5. 在一份 shopping 是文件的新示例副本 X 里：`shop 2026-W47 --data <X>`。没有一行用 `this`、`next` 或不写周，因为新进程会读取时钟。 | 1. 退出码 0，stdout 是 `SHOP_47_ZH(P)` 的各行，stderr 为空，文件是 `PROTOTYPE_FILE`。2. 退出码 0，stdout 是 `SHOP_47(P)` 的各行，stderr 为空，文件是 `FILE_47`。3. 退出码 2，stdout 为空，stderr 是 `NOT_A_WEEK_ZH("2026-W99")` 那一行。4. 退出码 1，stdout 为空，stderr 是 `NO_MENU(2026-W48)` 那一行。5. 退出码 1，stdout 为空，stderr 是 `FAIL(P, PARENT(shopping))` 的各行。 |
 | F13-T29 | 集成 | `recipe-menu shop`、`main` | 随机的星期。对于任意宽度、带不带换行的目录名称，任意常备清单，任意餐次组合和默认份数，下面列出的任意一周，以及日、餐、菜和份数的任意组合，`shop` 都给出 2.2 的规则在两种语言里给出的输出和文件，没有菜的菜单则给出 `NO_DISHES`，第二次运行替换文件。随机组合能覆盖其他用例没有列出的宽度、组和常备行（2.2，选择 2、4、5、7 和 8）。 | `random.Random(20261116)` 构造 100 个文件夹，每个都是一份带额外菜谱 `water` 的新示例副本。除非另有说明，下面的每个选择机会均等。目录：测试重新写出 `catalog.toml`，有示例的六个分类和 22 种食材，按示例的顺序，保留它们的键、分类和单位，有示例的五个标签，名称都是新的。新的英文名称是 `C` 或 `I` 加上这一项的编号（食材用两位数字），然后是 0 到 3 个词，每个词前面一个空格。新的中文名称是 `类` 或 `食` 加上编号，然后是 0 到 3 个词，中间没有空格。一个词在英文里有 1 到 6 个字符，在中文里有 1 到 4 个字符，取自字母 `a` 到 `z` 和 `A` 到 `Z`、`\u00e9`，以及汉字 `番茄鸡蛋豆腐葱姜蒜米面油`。有 1/10 的机会，带词的食材英文名称用 TOML 转义 `\n` 代替它最后一个词前面的空格。测试把菜谱里的每个 `item = "<旧中文名称>"` 换成新的中文名称，并把 `pantry.toml` 写成食材的新中文名称，每种食材有 1/3 的机会。设置：`meals` 是三餐的一个非空组合，顺序随机，`servings` 从 1 到 5。周 W：`2026-W01`、`2026-W23`、`2026-W47`、`2026-W49`、`2026-W53` 和 `2027-W01` 之一。测试写出 `menus/W.toml`：每一天有 1/4 的机会被省略，一天按随机顺序列出设置的各餐，每餐 0 到 3 道菜，并有 1/10 的机会所有餐都没有菜。每道菜是示例的七个菜谱之一或 `water`，写成 `"ID"`、`{ recipe = "ID" }` 或 `{ recipe = "ID", servings = k }`，k 从 1 到 12。然后在日期 D 运行 `shop V --lang L`，L 是 `en` 或 `zh`：V 是 W、`this` 或没有值，D 是 W 的七天之一；或者 V 是 `next`，D 是 W 前一周的七天之一。然后运行 `shop W --lang L2`，L2 是 `en` 或 `zh`。 | 设 S 为 `shop_list(folder, W)`：菜单没有菜时，每一行都给出 `(0, out [NO_DISHES(W)])` 或 `(0, out [NO_DISHES_ZH(W)])`，文件夹没有 `shopping`。否则每一行都给出用它那一行语言的 `(0, out shop_lines(S, L, P))`，之后文件是 `shop_file(S, L)`，`shopping/` 只有 `W.md`。 |
-| F13-T30 | 性能 | `recipe-menu shop`、`python -m recipe_menu` | PT01 和 v0.1-S32：`shop` 在 1 秒内为 PT01 的一周生成并保存清单，这一周有来自 63 个不同菜谱的 63 道菜，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.2，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"`，没有 `shopping/`。按第 3 节的说明，先不计时运行一次，然后计时运行 5 次 `python -m recipe_menu shop 2026-W26 --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出 `pt01_shop` 的结果，共 302 行，stderr 上什么都不写。之后 `shopping/` 只有 `2026-W26.md`，内容是这张清单用英文的 `shop_file`，共 10,345 字节。5 次计时运行的中位数在 Windows 上小于 1 秒，在 Linux 上小于 3 秒。 |
+| F13-T30 | 性能 | `recipe-menu shop`、`python -m recipe_menu` | PT01 和 v0.1-S32：`shop` 在 1 秒内为 PT01 的一周生成并保存清单，这一周有来自 63 个不同菜谱的 63 道菜，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.2，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"`，没有 `shopping/`。按第 3 节的说明，先不计时运行一次，然后计时运行 5 次 `python -m recipe_menu shop 2026-W26 --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出 `pt01_shop` 的结果，共 302 行，stderr 上什么都不写。之后 `shopping/` 只有 `2026-W26.md`，内容是这张清单用英文的 `shop_file`，共 10,345 字节。5 次计时运行的中位数在 Troy 的电脑上小于 1 秒，在 Linux 或 Windows 的 CI 运行器上小于 3 秒（第 3 节）。 |
 
 ## 3. 性能用例
 
@@ -545,9 +545,9 @@ PT01 把 `shop` 列在它的命令里（需求 7.1），所以 `recipe-menu shop
 
 | 编号 | 指标 | 机器 | 余量 | 基线 |
 | --- | --- | --- | --- | --- |
-| F13-T30 | PT01：在有 1,000 个菜谱、300 种目录食材和 52 个周菜单时，`recipe-menu shop` 在 1 秒内完成。按从启动到退出的 5 次运行的中位数计。 | Troy 的电脑：Windows 11，用 `recipe-menu` 环境的 Python 3.13。这个用例也在 CI 里运行，在 `.github/workflows/troy-mode.yml` 的 `ubuntu-24.04` 运行器上，它不是固定的机器（架构第 10 节）。 | 在 Windows 上没有余量：中位数必须小于 1 秒，因为高于 PT01 的余量会放过达不到它的命令（v0.1 测试方案第 3 节）。在 Linux 上是 3 秒，与 F07-T25、F09-T28、F10-T21 和 F11-T38 相同，所以这个用例在速度未知的运行器上能成立，同时仍能抓住慢了好几倍的情况。 | 首次运行。架构师的模型在 Troy 的电脑上分两组、每组 5 次运行 `shop 2026-W26`，中位数是 0.226 秒和 0.228 秒，同一组里 `menu show 2026-W26` 是 0.216 秒（设计第 4 节）。F11 的 `menu show 2026-W26` 在 Troy 的电脑上用时 0.187 秒，F12 的 `build_shopping_list` 在这一周的中位数是 5.19 毫秒。模型不是实现，所以 F13 的实现 PR 记录第一个基线。 |
+| F13-T30 | PT01：在有 1,000 个菜谱、300 种目录食材和 52 个周菜单时，`recipe-menu shop` 在 1 秒内完成。按从启动到退出的 5 次运行的中位数计。 | Troy 的电脑：Windows 11，用 `recipe-menu` 环境的 Python 3.13。这个用例也在 CI 里运行，在 `.github/workflows/troy-mode.yml` 的 `ubuntu-24.04` 运行器上，以及 `.github/workflows/project-rules.yml` 里作业 `windows-code` 的 `windows-2025` 运行器上。两个运行器都不是固定的机器（架构第 10 节，ADR-0016）。 | 在 Troy 的电脑上没有余量：中位数必须小于 1 秒，因为高于 PT01 的余量会放过达不到它的命令（v0.1 测试方案第 3 节）。在 Linux 或 Windows 的 CI 运行器上是 3 秒，与 F07-T25、F09-T28、F10-T21 和 F11-T38 相同，所以这个用例在速度未知的运行器上能成立，同时仍能抓住慢了好几倍的情况。发布 v0.2.0 时，最慢的几个 PT01 用例，即 F07-T25、F09-T28 和 F10-T21，在 Troy 的电脑上用了 0.80 到 0.91 秒（ADR-0016）。所以比 Troy 的电脑慢到约三倍的运行器仍能通过。 | 首次运行。架构师的模型在 Troy 的电脑上分两组、每组 5 次运行 `shop 2026-W26`，中位数是 0.226 秒和 0.228 秒，同一组里 `menu show 2026-W26` 是 0.216 秒（设计第 4 节）。F11 的 `menu show 2026-W26` 在 Troy 的电脑上用时 0.187 秒，F12 的 `build_shopping_list` 在这一周的中位数是 5.19 毫秒。模型不是实现，所以 F13 的实现 PR 记录第一个基线。 |
 
-**哪个系统是 Troy 的电脑。** CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试。所以这个用例用 `tests/pt01_support.py` 的 `time_limit` 的上限：`sys.platform == "win32"` 时为 1 秒，否则为 3 秒，与 F11-T38 相同。如果有了 Windows 上的 CI 任务，要先改这份方案。
+**哪个系统是 Troy 的电脑。** CI 在 Linux 上由 `.github/workflows/troy-mode.yml` 里语言包的作业运行测试，在 Windows 上由 `.github/workflows/project-rules.yml` 里项目的作业 `windows-code` 运行测试（[需求第 7 节](../../requirements.zh-CN.md#7-非功能需求)，架构第 10 节，ADR-0016）。所以只看系统，已经分不出 Troy 的电脑和 CI 运行器。Troy 的电脑是没有设置环境变量 `CI` 的 Windows，而 GitHub Actions 在每个运行器上都把 `CI` 设成 `true`。这个用例用 `tests/pt01_support.py` 的 `time_limit` 的上限，与 F11-T38 相同：当 `sys.platform == "win32"`，并且测试进程的环境里 `CI` 没有设置或为空时，上限为 1 秒；其他情况下，都使用 3 秒的 CI 余量。除了 Troy 的电脑和 CI 运行器，没有别的机器运行测试，所以其他情况都是 Linux 或 Windows 的 CI 运行器。PT01 本身仍在 Troy 的电脑上测量：CI 上一次 3 秒以内的运行不能说明 PT01 成立，Troy 的电脑上的运行才能。
 
 **PT01 数据文件夹。** 由 `tests/pt01_support.py` 的 `make_pt01` 写出，与 F11-T38 相同。F13 不改动这个生成器。它的设置是早餐、午餐和晚餐，2 份，它的常备清单是 300 种食材里的最后 10 种。`2026-W26` 从 2026 年 6 月 22 日到 28 日，用到 63 个不同的菜谱 `recipe-0576` 到 `recipe-0638`，21 餐每餐三个，每顿晚餐的第一道菜是 4 份。这个文件夹没有 `shopping/`，所以不计时的那次运行会创建它，计时的各次运行替换文件。架构师的模型和这份方案用的是同一周。
 
@@ -561,7 +561,7 @@ PT01 把 `shop` 列在它的命令里（需求 7.1），所以 `recipe-menu shop
 2. 不计时地启动一次命令，按第 3 步检查它的结果。Windows 第一次读取这 1,053 个新文件时很慢（F07 测试方案第 3 节），而 Troy 自己的数据文件夹不会每次运行都付这个代价。这次运行创建 `shopping/`。
 3. 用 `command_runs` 把同一命令启动 5 次，每次都是新进程：`sys.executable -m recipe_menu`，在 `tmp_path` 里，`HOME` 和 `USERPROFILE` 设成一个空的 home 文件夹，没有 `RECIPE_MENU_DATA`。每次运行都必须以 0 退出，给出完全等于预期的 stdout，给出空的 stderr。不满足的运行让用例失败，不管它用时多少。
 4. 检查 `shopping/` 只有 `2026-W26.md`，内容是预期的字节。
-5. 取 5 次时间的中位数，与这个系统的上限比较。
+5. 取 5 次时间的中位数，与所在机器的上限比较：Troy 的电脑上是 1 秒，CI 运行器上是 3 秒。
 6. 用 `record_property` 记录 5 次时间、中位数和范围，让 JUnit 报告保存它们供下次比较。
 
 **它怎样在 Troy 的电脑上运行。** 这个用例在 `tests/` 里，所以每次在 Troy 的电脑上完整运行测试时都会运行，主会话为每个 PR 用 `recipe-menu` 环境的 Python 启动完整运行。在 F13 的实现 PR 里，主会话还会在没有别的测试、构建或安装进行时单独运行它：`python -m pytest tests/test_f13_performance.py --junitxml=reports/pt01-f13.xml`。PR 描述报告中位数和范围，那次运行就是基线。发布测试在同一台机器上运行 v0.1-S32。
@@ -569,7 +569,7 @@ PT01 把 `shop` 列在它的命令里（需求 7.1），所以 `recipe-menu shop
 **基准测试检查表。** 这个用例这样回答 `benchmark-checklist` 的问题：
 
 - 瓶颈：设计选择 10 和第 4 节写明了它。`shop` 读取 `menu show` 读取的东西，再加上 10 项的常备清单，所以 Python 的启动、导入、300 种食材的目录、1,000 个菜谱文件的列出和 63 个菜谱文件限制了它，与限制 `menu show` 的相同。`build_shopping_list` 增加约 5 毫秒，`amount_text` 约 1 毫秒，保存是一次探查、一次删除、一次打开、一次 10 KB 的写入、一次关闭和一次移动。在同一组里，架构师的模型比 `menu show` 多用约 0.01 秒。这个用例不做性能剖析，因为剖析器会拖慢运行。剖析由 `[refactor]` PR 做。
-- 调优：每次运行都是一个新的 Python 进程，用安装好的包和它编译好的文件，没有覆盖率统计，也没有调试器，与 Troy 的运行方式相同。第 2 步不计时的那次运行已经把文件读过一次。coverage.py 只统计测试进程，所以 CI 里的 `coverage run -m pytest` 不会拖慢计时的进程。
+- 调优：每次运行都是一个新的 Python 进程，用安装好的包和它编译好的文件，没有覆盖率统计，也没有调试器，与 Troy 的运行方式相同。第 2 步不计时的那次运行已经把文件读过一次。coverage.py 只统计测试进程，所以 Linux CI 作业里的 `coverage run -m pytest` 不会拖慢计时的进程。Windows CI 作业运行 pytest 时不用 coverage.py（ADR-0016）。
 - 极限：`shop` 通过管道写约 10 KB，向磁盘写 10 KB，并读取 63 个菜谱文件、一个菜单文件、目录、常备清单和设置，约 170 KB，磁盘在几毫秒内就能读写完。所以这个时间衡量的是 Python 的工作。
 - 错误：第 2 步和第 3 步检查每次运行的退出码、完整的 stdout 和空的 stderr，第 4 步检查保存的文件。
 - 可重复：5 次计时运行，记录中位数和范围。与基线的差别如果小于基线各次运行的范围，就不算可测量的变化。
@@ -587,9 +587,9 @@ PT01 把 `shop` 列在它的命令里（需求 7.1），所以 `recipe-menu shop
 | 目录里缺少所选语言的名称，`shop` 本会通过 `BiText.get` 用另一种语言显示它（选择 4）。 | `read_catalog` 对缺少某个名称的食材或分类给出错误（F03 设计 2.10），所以 `shop` 在这个错误处停下，从不显示这样的名称。F13-T17 的输入 3 检查这次停下。 |
 | 路径里有 `..` 的 `replace_file`，比如 `folder.root / ".." / "x.md"`，以及文字不是 `str` 的情况。 | `DataFolder.relative` 比较两个路径的各部分，不解析 `..`（F03 设计 2.1），而 `shop` 传入的是 `shopping_file` 给出的路径。不是 `str` 的文字违反签名里的类型，由 mypy 检查。 |
 | 保存期间进程被杀死，或者电脑断电。 | 那时删除无法运行，也没有测试能让进程停在选定的一步。F13-T05 的输入 4 和 F13-T12 的输入 3 检查下一次运行会删除中断的运行留下的 `temp`，F13-T10 和 F13-T20 检查 Ctrl+C。设计不调用 `fsync`，架构第 6 节也不要求。 |
-| 来自控制台的真正 Ctrl+C、文件系统拒绝的访问，以及真正有第二个程序创建或打开着 `temp`。 | CI 机器没有控制台，Linux 上的 root 用户无视权限位，也没有测试能把第二个程序卡在某一步。故障工具抛出 `KeyboardInterrupt`，这正是 Python 对 Ctrl+C 抛出的异常，与 F05-T41 相同；它还在每个用例选定的那一步抛出 `PermissionError` 或制造竞争。F13-T21 用测试自己的句柄让旧文件保持打开，Windows 把它当作另一个程序。 |
+| 来自控制台的真正 Ctrl+C、文件系统拒绝的访问，以及真正有第二个程序创建或打开着 `temp`。 | CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前按 Ctrl+C，Linux 上的 root 用户无视权限位，也没有测试能把第二个程序卡在某一步。故障工具抛出 `KeyboardInterrupt`，这正是 Python 对 Ctrl+C 抛出的异常，与 F05-T41 相同；它还在每个用例选定的那一步抛出 `PermissionError` 或制造竞争。F13-T21 用测试自己的句柄让旧文件保持打开，Windows 把它当作另一个程序。 |
 | 在 `datetime.date` 最后日期附近的日子运行 `shop`。 | F06-T22 在那里测试了 `week_from_argument`，而电脑的时钟不会给出这样的日期（F06 设计 2.7）。 |
-| Windows Terminal 里的中文输出，即 v0.1-S25。 | CI 机器没有 Windows 控制台（架构第 10 节），所以由 Troy 检查。F13-T12 检查中文清单的数量从同一个显示列开始，F13-T28 检查 `python -m recipe_menu` 把中文输出写成 UTF-8。 |
+| Windows Terminal 里的中文输出，即 v0.1-S25。 | CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出（架构第 10 节），所以由 Troy 检查。F13-T12 检查中文清单的数量从同一个显示列开始，F13-T28 检查 `python -m recipe_menu` 把中文输出写成 UTF-8。 |
 | Troy 手机上保存的清单，即 v0.1-S26。 | 它需要 Troy 的手机和 Troy 的同步工具。F13-T12 检查中文文件逐字节就是原型的文件，用 UTF-8，没有字节顺序标记。 |
 | 文档注释只用英文。 | R05。troy-check 拒绝文档注释里的汉字。 |
 | 设计第 2 节里对之后功能的计划：F14 用 `replace_file` 的 `menu suggest`，以及 F15 用 `create_file` 的 `add`。 | 每个之后功能的设计和测试方案会覆盖它们。F13-T05 的输入 7 检查 `replace_file` 能替换菜单文件。 |
@@ -606,3 +606,4 @@ PT01 把 `shop` 列在它的命令里（需求 7.1），所以 `recipe-menu shop
 | 0.1 | 2026-11-15 | 初稿。 |
 | 1.0 | 2026-11-15 | Troy 批准。 |
 | 1.1 | 2026-11-17 | 来自 F14 测试方案，对应 Troy 于 2026-11-17 批准的 F14 设计。F13-T01 拿 `main` 通过 `commands=` 得到的 v0.1 八个命令的帮助和 F05 原型的帮助比较，并按列检查真正 `COMMANDS` 的帮助里 `shop` 那一行。F13-T22 和 F13-T27 拿 `shop --help` 的帮助和运行 `--help` 的结果比较。所以 F14 加上 `menu suggest` 之后这三个用例仍然成立。`[F14 test-fix]` PR 修改这三个测试。 |
+| 1.2 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求第 7 节，架构第 10 节，ADR-0016）。F13-T30 原来在 Windows 上用 1 秒，在 Linux 上用 3 秒。现在它在 Troy 的电脑上用 1 秒，Troy 的电脑是没有设置环境变量 `CI` 的 Windows；在每个 CI 运行器上，无论 Linux 还是 Windows，都用 3 秒的 CI 余量。PT01 仍在 Troy 的电脑上测量。关于两个系统的一段、F13-T30 的预期结果、第 3 节及其中关于哪个系统是 Troy 的电脑的一段和步骤 5、基准测试检查清单里调优的一条，以及第 4 节里关于真正的 Ctrl+C 和 Windows Terminal 里中文输出的两行，都照此修改。F13-T30 的输入和输出不变，其他用例都没有改变。 |

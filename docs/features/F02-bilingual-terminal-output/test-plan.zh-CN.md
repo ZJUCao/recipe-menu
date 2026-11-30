@@ -1,8 +1,8 @@
 ---
 troy-doc: "F02-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-10"
+version: "1.1"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-10 批准"
 mirror-of: "test-plan.md"
 ---
@@ -125,7 +125,7 @@ mirror-of: "test-plan.md"
 | 单元格不是 `str` 时（比如 `StrEnum` 成员）的 `format_table`。 | 设计不检查单元格的类型，所以没有可测的行为。架构师的审查指出，把中文表格和它的原型比较就能发现 `StrEnum` 单元格。所以 F02-T58 到 F02-T61 和 F02-T63 到 F02-T66 逐行比较原型里的每张中文表格，F05 到 F13 的测试也会这样比较它们的命令打印的表格。 |
 | `format_table` 和 `display_width` 所用的时间。 | F02 没有接口带性能指标（R14）。v0.1-S27 到 v0.1-S32 为 PT01 的各个命令计时，这些命令通过 `format_table` 打印。 |
 | `int` 位数的上限不是默认的 4,300 位时（比如由 `PYTHONINTMAXSTRDIGITS` 设置时）`render` 的行为。 | 设计 2.3 给出的上限是默认值，F02-T24 把上限设为默认值（第 2 节）。只有错误的调用才会碰到上限，因为数量远低于它。 |
-| Windows 控制台上的 `use_utf8`：Windows Terminal 里的 Windows PowerShell 5.1 和 PowerShell 7，以及 `chcp 437` 之后。 | 没有 CI 机器有 Windows 控制台，而且测试通过管道读取输出，看不到控制台（架构 10）。v0.1-S25 由 Troy 手动检查。F02-T70 在两个系统上检查管道。 |
+| Windows 控制台上的 `use_utf8`：Windows Terminal 里的 Windows PowerShell 5.1 和 PowerShell 7，以及 `chcp 437` 之后。 | CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出，而且测试通过管道读取输出，看不到控制台（架构 10）。v0.1-S25 由 Troy 手动检查。F02-T70 在两个系统上检查管道。 |
 | F05 原型“The language from the settings”里只有一行的两张表格。 | 它们保留整个菜谱列表的列宽，`format_table` 只有在调用方传入 `min_widths` 时才会给出这样的列宽。F02-T50 测试 `min_widths`。`list --tag` 传入什么列宽由 F09 的设计决定，v0.1-S21 检查这些行。F02-T61 重建 F09 带一个标签的表格，它们的行含有最宽的单元格。 |
 | F13 原型“Quantities that cannot be added”里的两行。 | 它们是一张表格的摘录，原型没有给出这张表格的其他行，所以无法由它们重建列宽。v0.1-S18 检查这两行上的数量，F02-T66 重建 F13 的完整清单。 |
 
@@ -139,3 +139,4 @@ mirror-of: "test-plan.md"
 | --- | --- | --- |
 | 0.1 | 2026-11-10 | 初稿。 |
 | 1.0 | 2026-11-10 | Troy 批准。 |
+| 1.1 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求 7，架构 10，ADR-0016）。第 4 节里关于 Windows 控制台上的 `use_utf8` 的一行原来说没有 CI 机器有 Windows 控制台，现在说 CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出，其余原因不变。没有用例改变。 |
