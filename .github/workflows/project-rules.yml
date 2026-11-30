@@ -3,6 +3,8 @@
 name: Project rules
 on:
   pull_request:
+    # edited: troy-check code reads the PR description, as in troy-mode.yml.
+    types: [opened, edited, synchronize, reopened]
 permissions:
   contents: read
 jobs:
@@ -151,3 +153,57 @@ jobs:
               sys.exit(main())
           PY
           python3 "$RUNNER_TEMP/p01_doc_names.py"
+
+  windows-code:
+    # P02: the steps of the pack's code job in troy-mode.yml, on Windows.
+    # R11's coverage stays with that Linux job (ADR-0016).
+    name: P02 code checks on Windows
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        # Git Bash as a login shell activates the micromamba environment.
+        shell: bash -leo pipefail {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39  # v3.2.1
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+      - name: Install from the lock
+        run: |
+          uv pip install -r requirements-dev.lock
+          uv pip install -e . --no-deps
+      - name: Lint and format
+        run: |
+          ruff check
+          ruff format --check
+      - name: Types
+        run: mypy
+      - name: Tests
+        # troy-check decides which failures are allowed, as in the Linux job.
+        run: python -m pytest --junitxml=reports/junit.xml || true
+      - name: Run troy-check code
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        # As in the Linux job: the title and description reach the shell only
+        # through environment variables, and the checker runs from the base
+        # commit. cygpath gives Git Bash's tar a path it can read. Without
+        # --coverage, R11 is the Linux job's.
+        run: |
+          temp=$(cygpath -u "$RUNNER_TEMP")
+          checks=.troy-mode/checks
+          if git cat-file -e "$BASE_SHA:$checks/troy_check.py" 2>/dev/null; then
+            mkdir -p "$temp/base"
+            git archive "$BASE_SHA" "$checks" | tar -x -C "$temp/base"
+            checks="$temp/base/$checks"
+          fi
+          printf '%s' "$PR_BODY" > "$temp/pr-body.md"
+          python "$checks/troy_check.py" code --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --title "$PR_TITLE" --body-file "$temp/pr-body.md" --junit reports/junit.xml
