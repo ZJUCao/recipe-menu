@@ -1,8 +1,8 @@
 ---
 troy-doc: "requirements"
 lang: "zh-CN"
-version: "2.6"
-updated: "2026-11-29"
+version: "2.7"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-15 批准"
 mirror-of: "requirements.md"
 ---
@@ -214,7 +214,7 @@ flowchart LR
 
 ## 7. 非功能需求
 
-- **平台。** 工具运行在 Troy 的 Windows 11 电脑上，在 Windows Terminal 里使用 Windows PowerShell 5.1 和 PowerShell 7。CI 也在 Linux 上运行测试。
+- **平台。** 工具运行在 Troy 的 Windows 11 电脑上，在 Windows Terminal 里使用 Windows PowerShell 5.1 和 PowerShell 7。CI 在 Linux 和 Windows 上运行测试。
 - **安装。** 在 PowerShell 里，从任何文件夹都能运行 `recipe-menu`。怎么安装由架构说明。
 - **中文文字。** 每个数据文件都是 UTF-8，带不带字节顺序标记都可以。不改任何 Windows 设置，输出在 Windows Terminal 里也能正确显示中文。在对齐的表格里，一个汉字占两列。
 - **隐私。** 工具从不使用网络。菜谱、菜单和购物清单都留在数据文件夹里。
@@ -291,3 +291,4 @@ flowchart LR
 | 2.4 | 2026-11-21 | F15 在 main 上通过测试。它的原型的两段会话都从控制台读取 Troy 的回答，所以真跑时跳过了它们；Troy 会在 v0.2 发布测试里在 Windows Terminal 中输入它们。F05 原型的两段帮助在 `search` 后面列出了 `add`，这是 Troy 在 F15 设计里的决定。 |
 | 2.5 | 2026-11-28 | F16 在 main 上通过测试。它的原型的前两段会话会打开记事本，并等 Troy 关闭它，所以真跑时跳过了它们；F16-T25 在 main 上用替身编辑器运行它们，Troy 会在 v0.2 发布测试里用记事本编辑。F05 原型的两段帮助在 `add` 后面列出了 `edit`，这是 Troy 在 F16 设计里的决定。 |
 | 2.6 | 2026-11-29 | F05 原型中 `--version` 那一行显示 `recipe-menu 0.2.0`，即 v0.2.0 发布的版本：F05 设计 2.11 规定发布时要提高版本号，bug #139 已在 `pyproject.toml` 和 `__version__` 中把它提高。 |
+| 2.7 | 2026-11-30 | CI 在 Linux 和 Windows 上运行测试（第 7 节），对应 Troy 在 v0.2.0 回顾中选定、并于 2026-11-29 连同这一行一起批准的项目规则 P02。Q9 保留 2026-11-09 的决定。 |
