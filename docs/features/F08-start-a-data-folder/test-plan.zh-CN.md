@@ -1,8 +1,8 @@
 ---
 troy-doc: "F08-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-13"
+version: "1.1"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-13 批准"
 mirror-of: "test-plan.md"
 ---
@@ -24,7 +24,7 @@ mirror-of: "test-plan.md"
 
 **R09。** mock 定义了每条消息、带全部字段的 `INIT_COMMAND`、带全部成员的 `CreationOutcome`，并把 `INIT_COMMAND` 加进 `COMMANDS`。它的 `Creation` 没有检查，它的 `create_data_folder` 什么都不碰并给出 `Creation(CreationOutcome.CREATED)`，它的 `run` 什么都不写并给出 0（设计第 2 节）。所以只检查 `INIT_COMMAND` 的字段、`CreationOutcome` 的值、一个合法的 `Creation`、帮助、`init extra` 或 `init --tag`、被拒绝的文件夹保留了它的条目、或者失败什么都没留下的测试，都会在 mock 上通过。每个检查这类内容的用例，也检查 mock 弄错的东西：`run` 的输出，磁盘上的文件，`Creation` 的结果或问题，`Creation` 或 `create_data_folder` 抛出的错误，非 0 的退出码，或者故障工具记录的调用。F08-T01、F08-T14、F08-T17 和 F08-T21 只在一个 mock 会弄错的结果旁边检查这类内容。`tests/f08_support.py` 在被导入时不调用 F08 的任何接口，也不构造 `Creation`。
 
-**两个系统。** 每个用例都在 Linux 和 Windows 上运行，在哪个系统上都不跳过。CI 只在 Linux 上运行，而 R09 把跳过的测试算作没有失败的测试。所以选择 9 的两个用例 F08-T22 和 F08-T23 也在 Linux 上运行，在 Linux 上末尾的空格或点只是名称里的普通字符。它们各自说明在每个系统上期望什么。输出用系统的路径分隔符写出每个文件。所以在用例的输出行里，`recipes/tomato-egg.toml` 代表 `str(Path("recipes", "tomato-egg.toml"))`，`menus/` 代表 `"menus" + os.sep`。新文件夹的表格在两个系统上宽度相同，因为 `recipes/tomato-egg.toml` 和 `recipes\tomato-egg.toml` 都是 23 列宽。在 Windows 上 `Path` 比较时不区分大小写，所以检查路径的用例比较两个路径的 `str`。F08-T05、F08-T08 和 F08-T17 在两个系统上用不同的方法创建悬空链接，F08-T05 和 F08-T17 只在 Windows 上给隐藏文件设置属性。F08-T07、F08-T08、F08-T19 和 F08-T22 期望的问题取决于系统抛出的错误，而两个系统抛出的错误不同，所以它们都按下面“系统给出的消息”所说的方法得到消息。
+**两个系统。** 每个用例都在 Linux 和 Windows 上运行，在哪个系统上都不跳过。CI 在 Linux 和 Windows 上运行每个用例（架构第 10 节，ADR-0016），而 R09 把跳过的测试算作没有失败的测试。所以选择 9 的两个用例 F08-T22 和 F08-T23 也在 Linux 上运行，在 Linux 上末尾的空格或点只是名称里的普通字符。它们各自说明在每个系统上期望什么。输出用系统的路径分隔符写出每个文件。所以在用例的输出行里，`recipes/tomato-egg.toml` 代表 `str(Path("recipes", "tomato-egg.toml"))`，`menus/` 代表 `"menus" + os.sep`。新文件夹的表格在两个系统上宽度相同，因为 `recipes/tomato-egg.toml` 和 `recipes\tomato-egg.toml` 都是 23 列宽。在 Windows 上 `Path` 比较时不区分大小写，所以检查路径的用例比较两个路径的 `str`。F08-T05、F08-T08 和 F08-T17 在两个系统上用不同的方法创建悬空链接，F08-T05 和 F08-T17 只在 Windows 上给隐藏文件设置属性。F08-T07、F08-T08、F08-T19 和 F08-T22 期望的问题取决于系统抛出的错误，而两个系统抛出的错误不同，所以它们都按下面“系统给出的消息”所说的方法得到消息。
 
 **用例怎样让磁盘出错。** 设计 3.2 为 `FileExistsError`、`PermissionError` 和其他任何 `OSError` 各有一行，文件夹和文件各一列，还描述了删除失败和 Ctrl+C。这些情况在真实磁盘上很少能按需发生。用例用两种方法得到它们：
 
@@ -190,11 +190,11 @@ Next: add your recipes to recipes/, then run "recipe-menu check".
 | 用非空的 `Arguments` 调用 `run`。 | 超出 2.1 的约束。`init` 没有声明参数和选项，所以 `cli` 不会传入任何值。 |
 | 用含有 `..` 的路径调用 `create_data_folder`，比如 `folder.root / ".." / "x"`，以及用不是 `str` 的文本调用它。 | `DataFolder.relative` 比较两个路径的各部分，不解析 `..`（F03 设计 2.1），每个调用方都传入 `DataFolder` 给出的路径。不是 `str` 的文本违反签名里的类型，由 mypy 检查。 |
 | `init` 运行期间进程被杀死，以及电脑断电。 | 选择 5 说那时删除无法运行，而没有测试能让进程停在选定的步骤。F08-T12 和 F08-T20 检查与进程被杀死一样的两种 Ctrl+C。 |
-| 控制台上真正的 Ctrl+C，文件系统拒绝的访问，以及真正的另一个程序创建条目或打开着某个文件。 | CI 机器没有控制台，Linux 上的 root 用户不受权限位限制，也没有测试能让另一个程序恰好在某一步行动。像 F05-T41 那样，故障工具抛出 `KeyboardInterrupt`，这正是 Python 对 Ctrl+C 抛出的异常。它还在每个用例选定的步骤抛出 `PermissionError` 和制造竞争（第 2 节）。Python 在两个系统上都把真正的拒绝访问变成 `PermissionError`，F03-T17 和 F04-T36 对读取已经显示了这一点。 |
+| 控制台上真正的 Ctrl+C，文件系统拒绝的访问，以及真正的另一个程序创建条目或打开着某个文件。 | CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前按 Ctrl+C，Linux 上的 root 用户不受权限位限制，也没有测试能让另一个程序恰好在某一步行动。像 F05-T41 那样，故障工具抛出 `KeyboardInterrupt`，这正是 Python 对 Ctrl+C 抛出的异常。它还在每个用例选定的步骤抛出 `PermissionError` 和制造竞争（第 2 节）。Python 在两个系统上都把真正的拒绝访问变成 `PermissionError`，F03-T17 和 F04-T36 对读取已经显示了这一点。 |
 | Windows 上没有主文件夹（选择 10）。 | 设计把它排除在范围之外。这个错误来自 F05 的 `cli`，由 F05 的下一个修订版处理。 |
 | 待定问题 A 的选项 1，按它 `cli` 在 Windows 上对数据文件夹应用 `os.path.abspath`，让以空格或点结尾的值指向 Windows 使用的那个文件夹。 | Troy 于 2026-11-13 选定它用于 F05 设计的下一个修订版，那个修订版要走变更流程。F08 的测试遵循 F05 现在的样子，F08 的代码也不依赖它。那个修订版会改变 F08-T22 和 F08-T23 在 Windows 上的结果：`init` 会写出 Y 而不是 V，并像对待其他文件夹一样对待它，所以在状态 1 到 3 里创建 Y，在状态 4 里拒绝它。所以那个修订版会改变这两个用例在 Windows 上的结果，它的测试方案会说明怎样改变。它们在 Linux 上的结果保持不变。 |
 | 除 F08-T15 和 F08-T21 检查的以外，`init` 的其他用法错误，它们的其他中文文本，以及 v0.1 的八个命令都在时帮助里 `init` 的那一行。 | 这些由 `cli` 给出。F05 的用例用 v0.1 的替身命令检查它们，其中的 `INIT` 的词、帮助行、参数、选项和 `FolderUse` 都与 `INIT_COMMAND` 相同，F08-T14 检查了这一点。F05-T37 用它检查 `FolderUse.CREATE`，F05-T45 用八个替身命令检查帮助。v0.1-S19 用真正的命令检查帮助。 |
-| Windows Terminal 里的中文输出。 | CI 机器没有 Windows 控制台（架构第 10 节），所以 v0.1-S25 让 Troy 检查。F08-T27 检查 `python -m recipe_menu` 用 UTF-8 写出中文输出。 |
+| Windows Terminal 里的中文输出。 | CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出（架构第 10 节），所以 v0.1-S25 让 Troy 检查。F08-T27 检查 `python -m recipe_menu` 用 UTF-8 写出中文输出。 |
 | 文档注释只用英文。 | R05。troy-check 拒绝文档注释里的中文字符。 |
 | 设计第 2 节为后续功能做的规划：`menu new`、`shop` 和 `add` 共用 `create_data_folder` 的内部实现，以及从 `init` 创建的文件夹开始的 v0.1-S04、v0.1-S16 和 v0.1-S20。 | 由每个后续功能的设计和测试方案以及版本测试覆盖。F08-T24 显示 `init` 创建的就是 F07 的 init 文件夹，F07-T20 在它上面检查 v0.1-S04 的 `check` 步骤。 |
 | F07 原型“A syntax mistake”（设计第 2 节）。 | 这是单独交给 Troy 的问题，F07 测试方案用 F07-T19 覆盖它。F08-T24 在 `init` 创建的文件夹上检查 F07-T19 的各行。 |
@@ -212,3 +212,4 @@ Next: add your recipes to recipes/, then run "recipe-menu check".
 | 0.1 | 2026-11-13 | 初稿。 |
 | 0.2 | 2026-11-13 | 记录接口设计师对第 1 轮的回答，来自设计 1.0：选项 A，行为不变。“系统给出的原因”改为“系统给出的消息”，它除了原因，也按系统所抛错误的类从 3.2 的错误表取行，并列出 Windows 在 Troy 的电脑上抛出的错误类。F08-T07、F08-T08、F08-T19 和 F08-T22 使用它，F08-T22 不再把 Windows 的文本写成字面量。F08-T08 加入输入 7 和 8，在文件或链接与数据文件夹之间有一个缺少的文件夹。第 2 节加了给开发者的说明，讲故障工具依赖的调用。第 4 节说明待定问题 A 的选项 1 会怎样改变 F08-T22 和 F08-T23 在 Windows 上的结果。 |
 | 1.0 | 2026-11-13 | Troy 批准。 |
+| 1.1 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求第 7 节，架构第 10 节，ADR-0016）。关于两个系统的一段原来说 CI 只在 Linux 上运行，现在说 CI 在 Linux 和 Windows 上运行每个用例。第 4 节里关于真正的 Ctrl+C 和 Windows Terminal 里中文输出的两行原来说 CI 机器没有控制台，现在说 CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前按 Ctrl+C，也都不在 Windows Terminal 里显示输出。没有用例改变。 |

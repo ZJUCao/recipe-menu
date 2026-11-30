@@ -1,8 +1,8 @@
 ---
 troy-doc: "F14-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-17"
+version: "1.1"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-17 批准"
 mirror-of: "test-plan.md"
 ---
@@ -45,7 +45,7 @@ B 点在 F14-T02、F14-T03、F14-T08、F14-T17、F14-T21 到 F14-T24、F14-T28 �
 
 **R09。** mock 定义了每条消息和带全部字段的 `MENU_SUGGEST_COMMAND`，并把这一项加进 `COMMANDS`。它给 `Settings` 加上带默认值的字段 `dishes` 和给出 1 的 `dishes_for`，不带 3.1 的检查；它让 `read_settings` 保持原样，所以 `dishes` 仍是未知键。它给 `Context` 加上带默认值的字段 `random`，给 `main` 加上参数 `random`，但不把它传下去。它的 `read_file_text` 给出空文字，`parse_toml` 给出 `None`，`run` 不读文件，什么都不写，什么都不抛，并给出 0（设计第 2 节）。所以只检查 `MENU_SUGGEST_COMMAND` 的字段、帮助、`recipe-menu menu` 那一行、某条消息、退出码 0、空的错误流、`Settings` 和 `Context` 的默认值和相等、`Context` 的默认生成器、只有 1 道菜的餐的 `dishes_for`、没有 `dishes` 的文件的 `read_settings`，或者不是 TOML 的文字的 `parse_toml` 的测试，会在 mock 上通过。只检查 `cli` 在运行 `menu suggest` 之前所做的事情的测试也一样：数据文件夹不存在、设置损坏、两个星期、未知选项、`--tag` 没有值或写了两次，以及 `menu suggest next --help`。只检查一次运行没有修改文件的测试也一样，比如一周没有空餐、`NO_MENU`、未知标签、错误或拒绝时，或者只检查没有留下 `.tmp` 文件的测试。检查这类内容的每个用例，同时也检查 mock 做错的东西：`menu suggest` 的输出，它给出的退出码 1、2 或 130，`run` 抛出的 `UsageError`，填好的文件的字节，来源或工具记录的调用，有更多道菜的餐的 `dishes_for`，`Settings` 抛出的错误，`read_settings` 给出的带 `dishes` 的 `Settings` 或 `dishes` 的问题，`main` 传下去的生成器，或者 `read_file_text` 给出的文字和问题、`parse_toml` 给出的表。F14-T01、F14-T09、F14-T12、F14-T19、F14-T21 到 F14-T25、F14-T27、F14-T30 和 F14-T31 只在 mock 做错的结果旁边检查这类内容。预期 `menu suggest` 给出退出码 0 的每个用例都检查它的全部输出，而这个输出从不为空。`tests/f14_support.py` 和 `tests/f14_texts.py` 在被导入时不调用 F14 的任何接口。
 
-**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试。问题、换菜那一行和保存失败的第一行用相对于数据文件夹的路径、用系统的路径分隔符写出菜单文件（D 点）。所以在预期的一行里，`menus/2026-W48.toml` 代表 `str(Path("menus", "2026-W48.toml"))`：在 Windows 上是 `menus\2026-W48.toml`，正如 F14 原型所示，在 Linux 上是 `menus/2026-W48.toml`。以用例的某个文件夹开头的路径，比如 `X/menus/2026-W47.toml.tmp`，代表 `tmp_path` 下这个完整路径的 `str`。`menu suggest` 在两个系统上都写出 UTF-8、LF 换行的文件（选择 7）。有一个输入在两个系统上结果不同，它的用例写明两者：别的程序正打开着的菜单文件（F14-T20）。Windows 拒绝替换它，`menu suggest` 给出保存失败的几行，保留旧的字节。Linux 替换它，这次运行填好这一周，就像 F13-T21 那样。F14-T20 的数据文件夹 `One Drive/菜谱` 含有空格和中文字符，在两个系统上都是有效的路径。
+**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 在 Linux 和 Windows 上运行每个用例（架构 10，ADR-0016）。问题、换菜那一行和保存失败的第一行用相对于数据文件夹的路径、用系统的路径分隔符写出菜单文件（D 点）。所以在预期的一行里，`menus/2026-W48.toml` 代表 `str(Path("menus", "2026-W48.toml"))`：在 Windows 上是 `menus\2026-W48.toml`，正如 F14 原型所示，在 Linux 上是 `menus/2026-W48.toml`。以用例的某个文件夹开头的路径，比如 `X/menus/2026-W47.toml.tmp`，代表 `tmp_path` 下这个完整路径的 `str`。`menu suggest` 在两个系统上都写出 UTF-8、LF 换行的文件（选择 7）。有一个输入在两个系统上结果不同，它的用例写明两者：别的程序正打开着的菜单文件（F14-T20）。Windows 拒绝替换它，`menu suggest` 给出保存失败的几行，保留旧的字节。Linux 替换它，这次运行填好这一周，就像 F13-T21 那样。F14-T20 的数据文件夹 `One Drive/菜谱` 含有空格和中文字符，在两个系统上都是有效的路径。
 
 **被拒绝的访问。** 没有用例通过文件系统拒绝访问，不用 `os.chmod`、访问控制列表，也不用 `tests/f04_support.py` 的 `listing_denied`。Linux 上的 root 用户无视权限位，所以依赖它们的测试在 root 下会失败。用例里的每个 `PermissionError` 都来自故障工具，它对每个用户都以同样的方式抛出，或者来自 Windows 拒绝替换一个被打开着的文件。所以每个用例在 Linux 上以 root 运行、在 Windows 上以管理员运行时都能通过。
 
@@ -353,8 +353,8 @@ dinner = []
 | `root/menus/../../x.toml` 这样的路径。 | `menu suggest` 只用 `menu_file`、从 `list_menu_weeks` 给出的星期构造它的路径（选择 8）。 |
 | 架构 6 里关于换菜那一行的句子（D 点）。 | 架构师在 mock PR 之前的一个 `[docs]` PR 里记录它。用例按设计的文字写，在换菜那一行和保存失败的第一行里用相对于数据文件夹的路径写出文件。 |
 | mock PR 之后真实运行里 F05 原型的两份帮助。 | 从 mock 起，真正的帮助有 `menu suggest` 那一行。产品经理在 F14 验收时决定真实运行怎样处理这两节（设计第 3 节）。 |
-| 从控制台真正按下的 Ctrl+C，以及在每一步按 Ctrl+C。 | 没有 CI 机器有控制台。F14-T20 在一次读取和移动时抛出 `KeyboardInterrupt`，F13 的用例在 `replace_file` 的每一步抛出它。 |
-| Windows Terminal 里的中文输出，以及发布测试里的 v0.2-S01 到 v0.2-S08、v0.2-S14 到 v0.2-S16。 | 它们是 `version-tests/` 里的版本测试，由版本测试 PR 添加（TE5）。F14-T04 到 F14-T07、F14-T10、F14-T21、F14-T28 到 F14-T31 和 F14-T34 在 `main` 上运行它们的步骤。没有 CI 机器有 Windows 控制台（架构 10）。 |
+| 从控制台真正按下的 Ctrl+C，以及在每一步按 Ctrl+C。 | CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前按 Ctrl+C。F14-T20 在一次读取和移动时抛出 `KeyboardInterrupt`，F13 的用例在 `replace_file` 的每一步抛出它。 |
+| Windows Terminal 里的中文输出，以及发布测试里的 v0.2-S01 到 v0.2-S08、v0.2-S14 到 v0.2-S16。 | 它们是 `version-tests/` 里的版本测试，由版本测试 PR 添加（TE5）。F14-T04 到 F14-T07、F14-T10、F14-T21、F14-T28 到 F14-T31 和 F14-T34 在 `main` 上运行它们的步骤。CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出（架构 10）。 |
 | 文档注释只用英文。 | R05。troy-check 拒绝文档注释里的中文字符。 |
 | 之后功能的计划：F15 在 `Context` 和 `main` 里的输入流，以及 F16 的键 `editor`。 | 之后每个功能的设计和测试方案会覆盖它们。 |
 
@@ -368,3 +368,4 @@ dinner = []
 | --- | --- | --- |
 | 0.1 | 2026-11-17 | 初稿。 |
 | 1.0 | 2026-11-17 | Troy 批准。 |
+| 1.1 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求 7，架构 10，ADR-0016）。关于两个系统的一段原来说 CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试；现在说 CI 在 Linux 和 Windows 上运行每个用例。第 4 节里关于真正的 Ctrl+C 和 Windows Terminal 里中文输出的两行原来说 CI 机器没有控制台，现在说 CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前按 Ctrl+C，也都不在 Windows Terminal 里显示输出。没有用例改变。 |

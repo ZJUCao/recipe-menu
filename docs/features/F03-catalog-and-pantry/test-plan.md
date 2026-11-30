@@ -1,8 +1,8 @@
 ---
 troy-doc: "F03-test-plan"
 lang: "en"
-version: "1.0"
-updated: "2026-11-11"
+version: "1.1"
+updated: "2026-11-30"
 status: "Approved by Troy on 2026-11-11"
 mirror: "test-plan.zh-CN.md"
 ---
@@ -176,7 +176,7 @@ None. No interface in the design has a performance target (R14).
 | A `TOMLDecodeError` with neither a `lineno` nor a position at the end of its text. | Only a `TOMLDecodeError` that `tomllib` did not raise can lack both (2.3), so no file causes one. |
 | A reason that a later Python adds. | Python 3.13 and 3.14 give none. F03-T32 checks that a reason that the table does not list gives `NOT_TOML`. |
 | `NESTED_TOO_DEEPLY` for a key of more than 1,000 dotted parts. | Python 3.13.18 raises `RecursionError` for such a key, and Python 3.14.3 parses it (2.3). F03-T35 uses nesting, which raises in both. |
-| `ACCESS_DENIED` when a folder of the path denies access. | Windows gives a test no plain way to deny its own user a folder. A case for Linux alone would be skipped on Windows, and R10 needs every accepted test to pass. F03-T17 denies access to the file itself, on both systems. |
+| `ACCESS_DENIED` when a folder of the path denies access. | Windows gives a test no plain way to deny its own user a folder. A case for Linux alone would now be possible: it would carry `@pytest.mark.only_on("linux")`, and pytest would deselect it on Windows (architecture 10). But the update for P02 adds no case, and F03-T17 already checks `ACCESS_DENIED` by denying access to the file itself, on both systems. |
 | `relative` and `read_toml` with a path that holds `..`, such as `root / ".." / "x"`. | Design 2.1 defines `relative` as `path.relative_to(root)`, which compares the parts of the two paths and does not resolve `..`. Every path that F03's callers pass comes from `DataFolder`, whose methods reject `..` (F03-T03). |
 | `Problem` with a path that is absolute on one system only, such as `Path("/rice.toml")`. | That path is absolute on Linux and relative on Windows. F03-T08 uses `tmp_path`, which is absolute on both. |
 | The English pantry line of the F13 prototype. | Design section 2 leaves it to the F13 design. |
@@ -191,3 +191,4 @@ None. The design answers every case, so the plan has no question for the Interfa
 | --- | --- | --- |
 | 0.1 | 2026-11-11 | First draft. |
 | 1.0 | 2026-11-11 | Approved by Troy. |
+| 1.1 | 2026-11-30 | For the project rule P02, which Troy approved on 2026-11-29 from the v0.2.0 retrospective: CI runs the tests on Linux and on Windows (requirements 7, architecture 10, ADR-0016). The row of section 4 on `ACCESS_DENIED` when a folder of the path denies access said that a case for Linux alone would be skipped on Windows. Such a case would now carry `@pytest.mark.only_on("linux")` and be deselected on Windows. So the row now says that the update for P02 adds no case, and that F03-T17 already checks `ACCESS_DENIED` on the file itself, on both systems. The row keeps its reason on Windows. No case changes. |

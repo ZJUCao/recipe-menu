@@ -1,8 +1,8 @@
 ---
 troy-doc: "F09-test-plan"
 lang: "zh-CN"
-version: "1.0"
-updated: "2026-11-13"
+version: "1.1"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-13 批准"
 mirror-of: "test-plan.md"
 ---
@@ -29,7 +29,7 @@ mirror-of: "test-plan.md"
 
 **R09。** mock 定义了每条消息和带全部字段的两个命令，并把它们加进 `COMMANDS`。它的 `run` 函数不读文件，什么都不写，什么都不抛，并给出 0（设计第 2 节）。所以只检查命令的字段、某条消息、帮助、退出码 0，或者 `cli` 在运行命令之前所做的事情的测试，会在 mock 上通过。这包括缺少数据文件夹、损坏的设置、`list extra` 和没有值的 `--tag`，也包括只检查没有文件被修改的测试。每个检查这类内容的用例，也检查 mock 弄错的东西：`list` 或 `show` 的输出，退出码 1 或 2，`run` 抛出的 `UsageError`，或者故障工具记录的读取。F09-T01、F09-T02、F09-T19 和 F09-T25 只在一个 mock 会弄错的结果旁边检查这类内容。每个期望退出码 0 的用例也检查完整的输出。`tests/f09_support.py` 和 `tests/f09_texts.py` 在被导入时不调用 F09 的任何接口。
 
-**两个系统。** 每个用例都在 Linux 和 Windows 上运行，在哪个系统上都不跳过。CI 只在 Linux 上运行，而 R09 把跳过的测试算作没有失败的测试。问题用系统的路径分隔符写出它的文件。所以在预期的一行里，`recipes/mapo-tofu.toml` 代表 `str(Path("recipes", "mapo-tofu.toml"))`：在 Windows 上是原型里的 `recipes\mapo-tofu.toml`，在 Linux 上是 `recipes/mapo-tofu.toml`。根目录下的文件，比如 `catalog.toml`，以及文件夹 `recipes`，在两个系统上写法相同。`list` 和 `show` 的表格里没有路径，所以它们的各列在两个系统上宽度相同，中文表格里每个汉字占两列，和原型一样。有三类输入涉及两个系统不同的地方，每类在两个系统上给出相同的结果：
+**两个系统。** 每个用例都在 Linux 和 Windows 上运行，在哪个系统上都不跳过。CI 在 Linux 和 Windows 上运行每个用例（架构第 10 节，ADR-0016），而 R09 把跳过的测试算作没有失败的测试。问题用系统的路径分隔符写出它的文件。所以在预期的一行里，`recipes/mapo-tofu.toml` 代表 `str(Path("recipes", "mapo-tofu.toml"))`：在 Windows 上是原型里的 `recipes\mapo-tofu.toml`，在 Linux 上是 `recipes/mapo-tofu.toml`。根目录下的文件，比如 `catalog.toml`，以及文件夹 `recipes`，在两个系统上写法相同。`list` 和 `show` 的表格里没有路径，所以它们的各列在两个系统上宽度相同，中文表格里每个汉字占两列，和原型一样。有三类输入涉及两个系统不同的地方，每类在两个系统上给出相同的结果：
 
 - `recipes/rice.TOML`（F09-T11 和 F09-T18）。用例用 `Path.rename` 把 `rice.toml` 改名为 `rice.TOML`，这在两个系统上都可行，在文件名不区分大小写的 Windows 上也可行。改名之后 `recipes/` 里有 `rice.TOML`，没有 `rice.toml`，所以 `list_recipe_ids` 为它给出 `TOML_ENDING_NOT_SMALL`，并且没有 ID `rice`（F04 设计 2.5）。Linux 可以让 `rice.toml` 和 `rice.TOML` 同时存在，Windows 不行，所以没有用例同时创建两者。
 - `show Tomato-Egg` 和 `show con`（F09-T03 和 F09-T16）。对前者，Windows 会打开 `tomato-egg.toml`，而 `con` 被 Windows 留给设备。`show` 在读文件之前用 `is_recipe_id` 检查这个值，所以两者在两个系统上都给出退出码 2。没有用例创建以设备名命名的文件，Windows 会拒绝创建它（F04-T12 因此只在 Linux 上运行）。
@@ -314,8 +314,8 @@ F03 设计 2.3 给出 `FILE_MISSING`、`FILE_IS_FOLDER` 和 `MISSING_BRACE`。F0
 | F09-T25 | 集成 | `recipe-menu list`、`recipe-menu show`、`main` | 在 `main` 上为 `list` 和 `show` 运行 v0.1-S23。无论报告什么，两个命令都不写文件。`home` 和当前文件夹下的每个文件和文件夹都保持它的字节和修改时间，也不新增任何条目（2.2 和 2.4 的副作用）。 | `home / "recipe-menu"` 处的一份新的示例副本，带空的 `shopping/`，当前文件夹是用 `monkeypatch.chdir` 进入的空文件夹 `tmp_path / "cwd"`。在这些行之前和之后，用 `tests/f07_support.py` 的 `snapshot` 记录 `home` 和当前文件夹。这些行都不指定文件夹：`list`、`list --tag 快手`、`list --tag breakfast`、`show tomato-egg --servings 4`、`show mapo`、`show Mapo`、`show tomato-egg --servings 0`、`list extra` 和 `show --help`。然后做麻婆错误，记录新的快照，再运行 `list` 和 `show mapo-tofu`。 | 结果依次是：`(0, out LIST)`、`(0, out QUICK)`、`(1, err [BREAKFAST])`、`(0, out FOUR)`、`(1, err [MAPO])`、带 `Mapo` 的消息的退出码 2、带 `0` 的消息的退出码 2、带 `list extra` 的两行的退出码 2，以及带帮助的退出码 0。做了麻婆错误之后，两者都给出 `(1, err STOP(recipes/mapo-tofu.toml, ingredient 3, 菜谱的 UNKNOWN_INGREDIENT(name="豆瓣酱")))`。每次运行之后的快照都等于运行之前的快照。 |
 | F09-T26 | 集成 | `python -m recipe_menu` | 真正的入口用真正的命令运行 `list` 和 `show`。无论 Python 给流设了什么编码，它都用 UTF-8 把输出写到 stdout，把退出码 1 或 2 的消息写到 stderr（2.2，2.4，F05 设计 2.9）。 | 像 F05-T48 那样使用 `tests/f05_support.py` 的 `run_module`，它把 `HOME` 和 `USERPROFILE` 设成 `tmp_path / "home"`，把 `PYTHONIOENCODING` 设成 `ascii`。用 `example`：1. `list --lang zh --data <example>`。2. `show tomato-egg --servings 4 --lang zh --data <example>`。3. `show mapo --lang zh --data <example>`。4. `show Mapo --data <example>`。5. 带 `data=example.root` 的 `list --tag 快手`，它设置 `RECIPE_MENU_DATA`。 | 1. 退出码 0，stdout 上是 `LIST_ZH` 的各行，stderr 为空。2. 退出码 0，stdout 上是 `FOUR_ZH` 的各行，stderr 为空。3. 退出码 1，stdout 为空，stderr 上是 `MAPO_ZH` 这一行。4. 退出码 2，stdout 为空，stderr 上是 `"Mapo" is not a recipe ID. Run "recipe-menu list" to see the IDs.` 这一行。5. 退出码 0，stdout 上是 `QUICK` 的各行，stderr 为空。 |
 | F09-T27 | 集成 | `recipe-menu list`、`recipe-menu show`、`main` | 随机文件夹。对 ID、一行或两行的名称、缺少的语言、份数、标签、数量、备注和步骤的任意组合，`list` 和 `show` 在两种语言里、带或不带 `--tag` 和 `--servings`，都给出 2.2 和 2.4 的规则给出的各行。随机组合会遇到其他用例没有列出的宽度、顺序和取整（2.2，2.4，选择 3、5 和 8）。 | `random.Random(20261113)` 构造 100 个文件夹，每个都是删掉七个菜谱文件的一份新的示例副本。每个文件夹有 1 到 6 个菜谱，ID 不重复地取自 `a`、`a-b`、`a0`、`ab`、`b-1`、`0`、`0-a`、`9`、`rice`、`tomato-egg`、`tomato-egg-noodles` 和 `z`。下面每个选择的机会都相同，除非另有说明。名称有英文文字、中文文字或两者都有。英文文字是取自 `Tomato`、`egg`、`stir-fry`、`A`、`long`、`pork` 和 `Mapo` 的 1 到 3 个词，用空格连接，中文文字是取自 番、茄、炒、蛋、红、烧、肉 和 面 的 1 到 5 个字。文字有 1/4 的机会带转义 `\n` 和同类的第二部分。份数是 1、2、3、4、7 或 100。标签是目录里 0 到 3 个不同的标签，顺序随机，各自用中文或英文名称写出。食材是目录里 0 到 4 种不同的食材，各自用中文或英文名称写出，数量是 `适量`、`to taste`、1 到 999 的整数加单位、0.1 到 99.9 之间带一位小数的数加单位，或者对有默认单位的食材，只写 1 到 999 的整数。单位是 `g`、`kg`、`斤`、`两`、`ml`、`L`、`tsp`、`汤匙`、`个`、`stalks`、`瓣`、`slice`、`块`、`bunch`、`罐` 和 `pack` 之一。每种食材没有备注、有英文备注、有中文备注或两者都有，每个备注是它那种语言的一个词。步骤是英文、中文或两者都有，每种语言 1 到 3 步。然后，每一行都用 `--lang` 随机选一种语言：1. `list`，或者对目录里的一个标签用它的某个名称运行 `list --tag T`，英文名称的大小写随机，有 1/2 的机会两端各带一个空格，或者 `list --tag breakfast`。2. 对文件夹里随机的一个 ID I 运行 `show I`，或有 1/6 的机会对 `zz` 运行，不带 `--servings`、`--servings` 等于菜谱的份数，或者是 1 到 100 之间的随机数。 | 每一行都给出退出码 0 和空的 err，只有 `list --tag breakfast` 给出 `(1, err [BREAKFAST])` 或 `(1, err [BREAKFAST_ZH])`，`show zz` 给出带 ID `zz` 的 `(1, err [UNKNOWN_ID])`。每一行的 out 等于测试按 2.2 和 2.4 的规则从它写出的菜谱构造的各行。这包括按 ID 的码位顺序排列的行，对每个菜谱计算的选择 5 的宽度，每个名称、备注和步骤的回退，另一种语言的步骤标题，名称按文件里的样子写出、中间隔两个空格的名称行，`SERVINGS_LINE`、`SERVINGS_ONLY` 和 `SCALED_SERVINGS`，以及每个数量：用食材的默认单位由 `parse_quantity` 读出，乘以 `Fraction(servings, recipe servings)`，再用 `to_text` 写出。测试用 F01 的 `parse_quantity`、`Quantity.scale` 和 `Quantity.to_text`，以及 F02 的 `format_table`、`display_width` 和 `comma_list` 构造这些行，不用 F09 的任何代码。需要知道某个数量是不是适量时，它用 `is_to_taste` 或 `==` 判断，从不用 `is`，因为 F01 只保证给出一个等于 `TO_TASTE` 的值（选择 8）。 |
-| F09-T28 | 性能 | `recipe-menu list`、`python -m recipe_menu` | PT01 和 v0.1-S28：`list` 在 1 秒内打印 PT01 数据文件夹的全部 1,000 个菜谱，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.2，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"` 里。按第 3 节所说，先不计时运行一次，再计时运行 5 次 `python -m recipe_menu list --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出第 3 节 PT01 列表的 1,003 行，stderr 上什么都不写。5 次计时运行的中位数在 Windows 上小于 1 秒，在 Linux 上小于 3 秒。 |
-| F09-T29 | 性能 | `recipe-menu show`、`python -m recipe_menu` | PT01 和 v0.1-S29：`show` 在 1 秒内打印 PT01 数据文件夹的一个菜谱及其 12 种食材，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.4，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"` 里。按第 3 节所说，先不计时运行一次，再计时运行 5 次 `python -m recipe_menu show recipe-0500 --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出第 3 节 PT01 菜谱的 24 行，stderr 上什么都不写。5 次计时运行的中位数在 Windows 上小于 1 秒，在 Linux 上小于 3 秒。 |
+| F09-T28 | 性能 | `recipe-menu list`、`python -m recipe_menu` | PT01 和 v0.1-S28：`list` 在 1 秒内打印 PT01 数据文件夹的全部 1,000 个菜谱，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.2，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"` 里。按第 3 节所说，先不计时运行一次，再计时运行 5 次 `python -m recipe_menu list --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出第 3 节 PT01 列表的 1,003 行，stderr 上什么都不写。5 次计时运行的中位数在 Troy 的电脑上小于 1 秒，在 Linux 或 Windows 的 CI 运行器上小于 3 秒（第 3 节）。 |
+| F09-T29 | 性能 | `recipe-menu show`、`python -m recipe_menu` | PT01 和 v0.1-S29：`show` 在 1 秒内打印 PT01 数据文件夹的一个菜谱及其 12 种食材，按从启动到退出的 5 次运行的中位数计（需求 7.1，2.4，选择 10）。 | 第 3 节的 PT01 数据文件夹，在 `tmp_path / "pt01"` 里。按第 3 节所说，先不计时运行一次，再计时运行 5 次 `python -m recipe_menu show recipe-0500 --data <pt01>`。 | 每次运行都以 0 退出，在 stdout 上写出第 3 节 PT01 菜谱的 24 行，stderr 上什么都不写。5 次计时运行的中位数在 Troy 的电脑上小于 1 秒，在 Linux 或 Windows 的 CI 运行器上小于 3 秒（第 3 节）。 |
 
 ## 3. 性能用例
 
@@ -323,10 +323,10 @@ PT01 列出的命令里有 `list` 和 `show`（需求 7.1），所以它们各�
 
 | 编号 | 指标 | 机器 | 余量 | 基线 |
 | --- | --- | --- | --- | --- |
-| F09-T28 | PT01：在有 1,000 个菜谱、300 种目录食材和 52 个周菜单时，`recipe-menu list` 在 1 秒内完成。按从启动到退出的 5 次运行的中位数计。 | Troy 的电脑：Windows 11，使用 `recipe-menu` 环境的 Python 3.13。这个用例也在 CI 上、在 `.github/workflows/troy-mode.yml` 的 `ubuntu-24.04` 运行器上运行，那不是一台固定的机器（架构第 10 节）。 | Windows 上没有余量：中位数必须小于 1 秒，因为超出 PT01 的余量会放过达不到指标的命令（v0.1 测试方案第 3 节）。Linux 上是 3 秒，与 F07-T25 相同，使这个用例在速度未知的运行器上成立，同时仍能抓住慢了几倍的情况。 | 首次运行。架构师的模型在 Troy 的电脑上两轮的中位数是 0.806 秒和 0.803 秒，同时 `check` 是 0.835 秒和 0.843 秒（设计第 4 节）。模型不是实现，所以由 F09 的实现 PR 记录第一个基线。 |
+| F09-T28 | PT01：在有 1,000 个菜谱、300 种目录食材和 52 个周菜单时，`recipe-menu list` 在 1 秒内完成。按从启动到退出的 5 次运行的中位数计。 | Troy 的电脑：Windows 11，使用 `recipe-menu` 环境的 Python 3.13。这个用例也在 CI 上运行，在 `.github/workflows/troy-mode.yml` 的 `ubuntu-24.04` 运行器上，以及 `.github/workflows/project-rules.yml` 里作业 `windows-code` 的 `windows-2025` 运行器上。两个运行器都不是固定的机器（架构第 10 节，ADR-0016）。 | Troy 的电脑上没有余量：中位数必须小于 1 秒，因为超出 PT01 的余量会放过达不到指标的命令（v0.1 测试方案第 3 节）。Linux 或 Windows 的 CI 运行器上是 3 秒，与 F07-T25 相同，使这个用例在速度未知的运行器上成立，同时仍能抓住慢了几倍的情况。发布 v0.2.0 时，最慢的几个 PT01 用例，即 F07-T25、F09-T28 和 F10-T21，在 Troy 的电脑上用了 0.80 到 0.91 秒（ADR-0016）。所以比 Troy 的电脑慢到约三倍的运行器仍能通过。 | 首次运行。架构师的模型在 Troy 的电脑上两轮的中位数是 0.806 秒和 0.803 秒，同时 `check` 是 0.835 秒和 0.843 秒（设计第 4 节）。模型不是实现，所以由 F09 的实现 PR 记录第一个基线。 |
 | F09-T29 | PT01：用同一个数据文件夹，`recipe-menu show` 在 1 秒内完成。按从启动到退出的 5 次运行的中位数计。 | 与 F09-T28 相同。 | 与 F09-T28 相同。 | 首次运行。架构师的模型的中位数是 0.165 秒和 0.160 秒，同时 `--version` 是 0.147 秒和 0.144 秒（设计第 4 节）。由 F09 的实现 PR 记录第一个基线。 |
 
-**哪个系统是 Troy 的电脑。** CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试。所以每个用例都用 `tests/pt01_support.py` 的 `time_limit` 的上限：`sys.platform == "win32"` 时为 1 秒，否则为 3 秒，与 F07-T25 相同。在 Windows 上增加 CI 任务，会先改动这份方案。
+**哪个系统是 Troy 的电脑。** CI 在 Linux 上由 `.github/workflows/troy-mode.yml` 里语言包的作业运行测试，在 Windows 上由 `.github/workflows/project-rules.yml` 里项目的作业 `windows-code` 运行测试（[需求第 7 节](../../requirements.zh-CN.md#7-非功能需求)，架构第 10 节，ADR-0016）。所以只看系统，已经分不出 Troy 的电脑和 CI 运行器。Troy 的电脑是没有设置环境变量 `CI` 的 Windows，而 GitHub Actions 在每个运行器上都把 `CI` 设成 `true`。每个用例都用 `tests/pt01_support.py` 的 `time_limit` 的上限，与 F07-T25 相同：当 `sys.platform == "win32"`，并且测试进程的环境里 `CI` 没有设置或为空时，上限为 1 秒；其他情况下，都使用 3 秒的 CI 余量。除了 Troy 的电脑和 CI 运行器，没有别的机器运行测试，所以其他情况都是 Linux 或 Windows 的 CI 运行器。PT01 本身仍在 Troy 的电脑上测量：CI 上一次 3 秒以内的运行不能说明 PT01 成立，Troy 的电脑上的运行才能。
 
 **PT01 数据文件夹。** 由 `tests/pt01_support.py` 的 `make_pt01` 写出，与 F07-T25 相同，形状就是 v0.1 测试方案给出的那样（F07 测试方案第 3 节）。F09 不改动这个生成器。对 1 到 1,000 中的每个 k，菜谱 k 的名称是 `Recipe NNNN` 和 `菜谱NNNN`，份数是 `1 + k % 4`，标签是 quick、home-style、vegetarian、spicy 和 staple 中从 0 数起的第 `k % 5` 个和第 `(k + 1) % 5` 个，有 12 种带备注“cut into pieces”的食材，每种语言 6 个步骤。
 
@@ -342,7 +342,7 @@ PT01 列出的命令里有 `list` 和 `show`（需求 7.1），所以它们各�
 1. 生成文件夹。
 2. 不计时启动一次命令，像第 3 步那样检查它的结果。Windows 第一次读这 1,053 个新文件时很慢（F07 测试方案第 3 节），而 Troy 自己的数据文件夹不会每次运行都付出这个代价。
 3. 用通用的计时运行把同一个命令启动 5 次，每次都是新进程：`sys.executable -m recipe_menu`，在 `tmp_path` 里运行，`HOME` 和 `USERPROFILE` 设成一个空的主文件夹，没有 `RECIPE_MENU_DATA`。每次运行都必须以 0 退出，stdout 正好是预期的输出，stderr 为空。不满足这些的运行会让用例失败，无论它用了多少时间。
-4. 取 5 次时间的中位数，与这个系统的上限比较。
+4. 取 5 次时间的中位数，与所在机器的上限比较：Troy 的电脑上是 1 秒，CI 运行器上是 3 秒。
 5. 用 `record_property` 记录 5 次时间、中位数和范围，使 JUnit 报告保存它们，供下次比较。
 
 **它们怎样在 Troy 的电脑上运行。** 这两个用例在 `tests/` 里，所以每次在 Troy 的电脑上完整运行测试时都会运行，主会话为每个 PR 用 `recipe-menu` 环境的 Python 启动这样的运行。在 F09 的实现 PR 里，主会话还在没有其他测试运行、构建或安装进行时，用 `python -m pytest tests/test_f09_performance.py --junitxml=reports/pt01-f09.xml` 单独运行它们。PR 描述报告每个中位数和范围，那次运行就是基线。如果 `list` 接近上限，设计选择 10 给出第一步：在实现 PR 之前，用一个 `[refactor]` PR 让 `Message.render` 只解析每个模板一次。发布测试在同一台机器上运行 v0.1-S28 和 v0.1-S29。
@@ -350,7 +350,7 @@ PT01 列出的命令里有 `list` 和 `show`（需求 7.1），所以它们各�
 **基准测试检查表。** 这两个用例这样回答 `benchmark-checklist` 的问题：
 
 - 限制因素：设计选择 10 和第 4 节给出了它。`list` 读 `check` 读的文件，但不读常备清单和 52 个菜单，所以读 1,000 个菜谱文件限制它的速度，和 `check` 一样（F07 设计第 4 节）。它的表格另有大约 40,000 个字符，每个字符最多用 `display_width` 量三次。`show` 只读一个菜谱，所以 Python 的启动和导入限制它的速度：模型的 `show` 只比它的 `--version` 多用约 0.02 秒。这两个用例不做性能剖析，因为剖析会拖慢运行。`[refactor]` PR 会做剖析。
-- 调优：每次运行都是一个新的 Python 进程，用已安装的包及其编译文件，没有覆盖率工具和调试器，与 Troy 的运行方式相同。第 2 步的不计时运行已经把文件读过一次。coverage.py 只测量测试进程，所以 CI 里的 `coverage run -m pytest` 不会拖慢计时的进程。
+- 调优：每次运行都是一个新的 Python 进程，用已安装的包及其编译文件，没有覆盖率工具和调试器，与 Troy 的运行方式相同。第 2 步的不计时运行已经把文件读过一次。coverage.py 只测量测试进程，所以 Linux CI 作业里的 `coverage run -m pytest` 不会拖慢计时的进程。Windows CI 作业运行 pytest 时不用 coverage.py（ADR-0016）。
 - 极限：`list` 通过管道写出大约 60 KB，1,053 个文件大约 2 MB，磁盘几毫秒就能读完。所以测得的时间是 Python 的工作。
 - 错误：第 2 和 3 步检查每次运行的退出码、完整的 stdout 和空的 stderr。
 - 可重复性：5 次计时运行，记录中位数和范围。与基线的差距小于基线各次运行的范围时，就不算可测量的变化。
@@ -371,7 +371,7 @@ PT01 列出的命令里有 `list` 和 `show`（需求 7.1），所以它们各�
 | `list` 或 `show` 运行期间的 Ctrl+C。 | `cli` 对每个命令都给出退出码 130（F05 设计 2.10），F05-T41 测试它。两个命令都不写文件，所以 Ctrl+C 不留下任何东西。 |
 | `Message.render` 每次调用都解析它的占位符，以及选择 10 的 `[refactor]` PR。 | 这是 `text` 的内部改动，由架构师决定。F09-T28 为 `list` 计时，能显示这个改动。 |
 | v0.1 的八个命令都在时的帮助。 | F05-T45 用替身命令检查那些行，v0.1-S19 用真正的命令检查它们。F09-T01 检查 `list` 和 `show` 的两行，所用的形式在 F10 到 F13 加入它们的命令之后仍然成立。 |
-| Windows Terminal 里的中文输出。 | CI 机器没有 Windows 控制台（架构第 10 节），所以 v0.1-S25 让 Troy 检查。F09-T26 检查 `python -m recipe_menu` 用 UTF-8 写出中文输出。 |
+| Windows Terminal 里的中文输出。 | CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出（架构第 10 节），所以 v0.1-S25 让 Troy 检查。F09-T26 检查 `python -m recipe_menu` 用 UTF-8 写出中文输出。 |
 | 文档注释只用英文。 | R05。troy-check 拒绝文档注释里的中文字符。 |
 | 设计第 2 节为 F10 做的规划：`search` 共用 `browse` 的格子或宽度，以及 `UNKNOWN_ID` 的提示里的 `recipe-menu search`。 | 由 F10 的设计和测试方案覆盖。F09-T13 和 F09-T16 检查提示的文字。 |
 | 发布测试里的 v0.1-S28 和 v0.1-S29。 | 它们是 `version-tests/` 里的版本测试，由版本测试 PR 加入（TE5）。F09-T28 和 F09-T29 在每次测试运行中，在同一类文件夹上为同样的命令计时。 |
@@ -389,3 +389,4 @@ PT01 列出的命令里有 `list` 和 `show`（需求 7.1），所以它们各�
 | 0.1 | 2026-11-13 | 初稿。 |
 | 0.2 | 2026-11-13 | 记录接口设计师对第 1 轮的回答，来自设计 1.0：选项 A，行为不变。两个名称是同一段文字的菜谱在第一行写出两个名称。F09-T14 在它测试的行为里写明这一点，输入 4 保持初稿的预期输出，接口设计师确认了这些输出。 |
 | 1.0 | 2026-11-13 | Troy 批准。 |
+| 1.1 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求第 7 节，架构第 10 节，ADR-0016）。F09-T28 和 F09-T29 原来在 Windows 上用 1 秒，在 Linux 上用 3 秒。现在它们在 Troy 的电脑上用 1 秒，Troy 的电脑是没有设置环境变量 `CI` 的 Windows；在每个 CI 运行器上，无论 Linux 还是 Windows，都用 3 秒的 CI 余量。PT01 仍在 Troy 的电脑上测量。关于两个系统的一段、F09-T28 和 F09-T29 的预期结果、第 3 节及其中关于哪个系统是 Troy 的电脑的一段和步骤 4、基准测试检查清单里调优的一条，以及关于 Windows Terminal 里中文输出的一行，都照此修改。F09-T28 和 F09-T29 的输入和输出不变，其他用例都没有改变。 |

@@ -1,8 +1,8 @@
 ---
 troy-doc: "F02-test-plan"
 lang: "en"
-version: "1.0"
-updated: "2026-11-10"
+version: "1.1"
+updated: "2026-11-30"
 status: "Approved by Troy on 2026-11-10"
 mirror: "test-plan.zh-CN.md"
 ---
@@ -125,7 +125,7 @@ None. No interface in the design has a performance target (R14).
 | `format_table` with a cell that is not a `str`, such as a `StrEnum` member. | The design does not check the type of a cell, so there is no behavior to test. The Architect's review notes that a Chinese table compared with its prototype catches a `StrEnum` cell. So F02-T58 to F02-T61 and F02-T63 to F02-T66 compare every Chinese table of the prototypes line by line, and the tests of F05 to F13 do the same for the tables that their commands print. |
 | The time that `format_table` and `display_width` take. | No F02 interface has a performance target (R14). v0.1-S27 to v0.1-S32 time the commands of PT01, which print through `format_table`. |
 | `render` under a limit on `int` digits other than the default of 4,300, such as one that `PYTHONINTMAXSTRDIGITS` sets. | Design 2.3 states the limit as the default, and F02-T24 sets the default (section 2). Only a wrong call reaches the limit, because counts stay far below it. |
-| `use_utf8` on a Windows console, in Windows Terminal under Windows PowerShell 5.1 and PowerShell 7, and after `chcp 437`. | No CI machine has a Windows console, and a test reads output through a pipe, so it cannot see the console (architecture 10). v0.1-S25 has Troy check it by hand. F02-T70 checks a pipe, on both systems. |
+| `use_utf8` on a Windows console, in Windows Terminal under Windows PowerShell 5.1 and PowerShell 7, and after `chcp 437`. | No CI job, on Linux or on Windows, shows its output in Windows Terminal, and a test reads output through a pipe, so it cannot see the console (architecture 10). v0.1-S25 has Troy check it by hand. F02-T70 checks a pipe, on both systems. |
 | The two tables with one row in the F05 prototype "The language from the settings". | They keep the column widths of the whole recipe list, which `format_table` gives only with `min_widths` from the caller. F02-T50 tests `min_widths`. Which widths `list --tag` passes is for the F09 design, and v0.1-S21 checks those lines. F02-T61 rebuilds the F09 tables with one tag, whose rows hold the widest cells. |
 | The two lines of the F13 prototype "Quantities that cannot be added". | They are an excerpt of a table whose other rows the prototype does not show, so their column width cannot be rebuilt from them. v0.1-S18 checks the amounts on those lines, and F02-T66 rebuilds the whole lists of F13. |
 
@@ -139,3 +139,4 @@ None. The design answers every case, so the plan has no question for the Interfa
 | --- | --- | --- |
 | 0.1 | 2026-11-10 | First draft. |
 | 1.0 | 2026-11-10 | Approved by Troy. |
+| 1.1 | 2026-11-30 | For the project rule P02, which Troy approved on 2026-11-29 from the v0.2.0 retrospective: CI runs the tests on Linux and on Windows (requirements 7, architecture 10, ADR-0016). The row of section 4 on `use_utf8` on a Windows console said that no CI machine has a Windows console. It now says that no CI job, on Linux or on Windows, shows its output in Windows Terminal, and keeps the rest of its reason. No case changes. |

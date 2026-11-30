@@ -1,8 +1,8 @@
 ---
 troy-doc: "F15-test-plan"
 lang: "zh-CN"
-version: "1.1"
-updated: "2026-11-20"
+version: "1.2"
+updated: "2026-11-30"
 status: "Troy 已于 2026-11-20 批准"
 mirror-of: "test-plan.md"
 ---
@@ -34,7 +34,7 @@ B 点在 F15-T07、F15-T11、F15-T15、F15-T23 和 F15-T28 里。C 点在 F15-T0
 
 **R09。** mock 定义了每条消息和带全部字段的 `ADD_COMMAND`，并把这一项加进 `COMMANDS`。它给 `Context` 加上带默认值的字段 `input`，给 `main` 加上参数 `stdin`，但不把它传下去。它的 `use_utf8_input` 什么也不改，它的 `check_recipe` 和 `problem_block` 给出 `()`，它的 `run` 不读文件、不读回答、什么也不写，给出 0（设计第 2 节）。所以，只检查 `ADD_COMMAND` 的字段、帮助、某条消息、退出码 0、空的错误流、`Context.input` 的默认值、上下文的相等、一个干净菜谱的 `check_recipe`、没有问题时的 `problem_block`，或者只检查一次运行没有写文件或没有读回答的测试，在 mock 上会通过。`cli` 在运行 `add` 之前做的事也是这样：缺少数据文件夹、设置有错、多出一个词、未知选项、全局选项写错，以及 `add --help`。检查这类内容的每个用例，还检查 mock 做错的某样东西：`add` 的输出（它总是以一个提问开头）、它给出的退出码 1 或 130、新文件的字节、停下或失败时的那几行、`main` 传下去的流、`use_utf8_input` 设置的编码和换行方式，或者 `check_recipe` 和 `problem_block` 给出的问题和行。F15-T01、F15-T03、F15-T05、F15-T06、F15-T09、F15-T19 和 F15-T24 只在 mock 做错的结果旁边检查这类内容。每个预期 `add` 给出退出码 0 的用例还检查它的输出或它的文件，而 mock 从不给出这些。它们的大多数行要求全部输出，而输出从不为空。下面这些要求得少一些。F15-T07 里 2.2 示例的第二次和第三次运行、F15-T12 的第 3 行、F15-T16 的第 1 行和第 3 行，以及 F15-T28，要求它们写明的那几行（比如最后一行是 `SAVED`）和文件。F15-T17 的第 7 行要求每次读取时输出的文字和文件，F15-T16 的第 4 行只要求文件。它们在 mock 上仍然失败，因为 mock 不写任何一行，也不写文件。`tests/f15_support.py` 和 `tests/f15_texts.py` 在被导入时不调用 F15 的任何接口。
 
-**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试。问题用相对于数据文件夹的路径写出它的文件，用系统的分隔符。所以在预期的行里，`recipes/new-dish.toml` 代表 `str(Path("recipes", "new-dish.toml"))`：在 Windows 上是 `recipes\new-dish.toml`，和 F15 原型里路径的写法一样；在 Linux 上是 `recipes/new-dish.toml`。`SAVED`、`SAVED_WITH_PROBLEMS`、`APPEARED` 和 `LEFT_BEHIND` 用完整路径写出文件（选择 11）。以用例的文件夹开头的路径，比如 `F/recipes/new-dish.toml`，代表那个完整路径的 `str`。`add` 在两个系统上都写 UTF-8，换行符为 LF（选择 10）。没有用例需要某个系统做不出的条目。和 ID 只有大小写不同的名称（比如 `New-Dish.toml`），以及不是菜谱 ID 的名称（比如 `Rice Bowl.toml`），在两个系统上都是合法的文件名，也没有用例创建以 Windows 设备名命名的文件。所以 F15 没有用例加入只在 Linux 上运行的 F04-T12、F04-T51、F06-T28 和 F11-T11。
+**两个系统。** 每个用例都在 Linux 和 Windows 上运行，没有用例在任何一个系统上跳过。CI 在 Linux 和 Windows 上运行每个用例（架构 10，ADR-0016）。问题用相对于数据文件夹的路径写出它的文件，用系统的分隔符。所以在预期的行里，`recipes/new-dish.toml` 代表 `str(Path("recipes", "new-dish.toml"))`：在 Windows 上是 `recipes\new-dish.toml`，和 F15 原型里路径的写法一样；在 Linux 上是 `recipes/new-dish.toml`。`SAVED`、`SAVED_WITH_PROBLEMS`、`APPEARED` 和 `LEFT_BEHIND` 用完整路径写出文件（选择 11）。以用例的文件夹开头的路径，比如 `F/recipes/new-dish.toml`，代表那个完整路径的 `str`。`add` 在两个系统上都写 UTF-8，换行符为 LF（选择 10）。没有用例需要某个系统做不出的条目。和 ID 只有大小写不同的名称（比如 `New-Dish.toml`），以及不是菜谱 ID 的名称（比如 `Rice Bowl.toml`），在两个系统上都是合法的文件名，也没有用例创建以 Windows 设备名命名的文件。所以 F15 没有用例加入只在 Linux 上运行的 F04-T12、F04-T51、F06-T28 和 F11-T11。
 
 F15-T03 和 F15-T04 用 `newline="\n"` 构建每个代表标准输入的包装流，和 Python 在 Linux 和 macOS 上构建 `sys.stdin` 的方式一样（设计 3.3）。用默认 `newline`（即 `None`）构建的包装流，在每个系统上本来就在 CR LF 和单独的 CR 处结束一行，Windows 上的 `sys.stdin` 也是这样。这样的包装流不管调用里有没有 `newline=None` 都会通过。所以这两个用例在两个系统上用同样的方式看到 `use_utf8_input` 设置的换行方式。F15-T27 在 Linux 上通过真正的标准输入看到它们：在 `use_utf8_input` 改变它之前，那里的标准输入只在 LF 处结束一行。
 
@@ -351,7 +351,7 @@ F15 还给每个命令的启动加了一点东西：`cli` 导入 `add` 的文件
 | 内容 | 原因 |
 | --- | --- |
 | `add` 要多长时间，以及 F15 给每个命令启动加的时间。 | 没有性能指标提到 `add`（R14）。选择 14 说启动多花几毫秒，和架构师测得的一样（设计第 4 节，说明 1 和说明 5）。F07、F09、F10、F11 和 F13 的 PT01 用例在每个 PR 里给它们命令的启动计时（第 3 节）。F15-T29 在 PT01 数据文件夹上运行 `add` 而不计时。 |
-| Windows 控制台：用输入法输入的中文回答、退格键、`chcp 437`、在提问处真正按下的 Ctrl+C，以及 Windows Terminal 里的中文输出。 | 没有 CI 机器有控制台（架构 10），v0.2-S18 让 Troy 手动检查这些。F15-T17 用一个 `isatty()` 给出真的流走终端的分支。F15-T18 在一次读取时抛出 `KeyboardInterrupt`，这正是 Python 的控制台读取在提问处按下 Ctrl+C 时抛出的（选择 4）。 |
+| Windows 控制台：用输入法输入的中文回答、退格键、`chcp 437`、在提问处真正按下的 Ctrl+C，以及 Windows Terminal 里的中文输出。 | CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前打字，也都不在 Windows Terminal 里显示输出（架构 10）。所以 v0.2-S18 让 Troy 手动检查这些。F15-T17 用一个 `isatty()` 给出真的流走终端的分支。F15-T18 在一次读取时抛出 `KeyboardInterrupt`，这正是 Python 的控制台读取在提问处按下 Ctrl+C 时抛出的（选择 4）。 |
 | 从 Windows PowerShell 5.1 通过管道送来的中文回答，它们会变成 `?`。 | 选择 4 说需求里没有流程需要这样的管道，因为你在控制台里输入回答。F15-T27 通过管道送 UTF-8 字节。 |
 | `ID_EXISTS` 提到的 `recipe-menu edit tomato-egg` 能打开这个菜谱。 | F16 加入 `edit`。在 F16 验收之前，这个命令给出 `Unknown command "edit".`（设计第 4 节）。F15-T09 只检查 `ID_EXISTS` 的文字。 |
 | 用一个文件和它只有大小写不同的 ID 调用 `check_recipe`，比如 `recipes/` 里只有 `Rice.toml` 时用 `rice`。 | 这样的调用违反设计 3.4 的约束：ID 是 `list_recipe_ids` 给出的，或者是调用者刚用 `create_file` 创建的文件的 ID。在 Windows 上 `read_recipe` 会打开 `Rice.toml`，在 Linux 上找不到文件，所以结果随系统而不同。`add` 总是用 `create_file` 刚创建的文件的 ID 调用 `check_recipe`。F15-T05 的第 3 行用一个没有列表给出过、也没有文件的 ID 调用它，结果在每个系统上都一样。对 `add` 来说，`recipes/` 里有这样的文件时，它在第一个问题之前就停下（F15-T19）；`add` 等待时出现这样的文件，会给出 `APPEARED`（F15-T21）。F16 的测试方案覆盖 `edit` 的调用。 |
@@ -378,3 +378,4 @@ F15 还给每个命令的启动加了一点东西：`cli` 导入 `add` 的文件
 | 0.1 | 2026-11-20 | 初稿。 |
 | 1.0 | 2026-11-20 | Troy 批准。 |
 | 1.1 | 2026-11-20 | 跟随设计 1.1。F15-T03 和 F15-T04 用 `newline="\n"` 构建每个代表标准输入的包装流，和 Python 在 Linux 和 macOS 上构建 `sys.stdin` 的方式一样；F15-T04 的第 5 行加入 CR LF、单独的 CR 和以 CR LF 结束的空行。F15-T17 的第 8 行检查回答那一行保留 CR、回答去掉 CR，所以第 4 节关于 CR LF 的那一行去掉了。`pipe_module` 只把 `os.linesep` 变成 LF，所以 F15-T27 在 Linux 上也能看到输出里的 CR。F15-T05 的第 3 行代表列举之后被删掉的文件，第 4 节新的一行说明没有用例预期 `io.UnsupportedOperation`。第 3 节和第 4 节采用选择 14 的“几毫秒”，R09 那一段写明了哪些退出码 0 的行只要求部分输出。 |
+| 1.2 | 2026-11-30 | 针对 Troy 于 2026-11-29 在 v0.2.0 回顾里批准的项目规则 P02：CI 在 Linux 和 Windows 上运行测试（需求 7，架构 10，ADR-0016）。关于两个系统的一段原来说 CI 只在 Linux 上运行，只有 Troy 的电脑在 Windows 上运行测试；现在说 CI 在 Linux 和 Windows 上运行每个用例。第 4 节里关于 Windows 控制台的一行原来说 CI 机器没有控制台，现在说 CI 的作业，无论在 Linux 还是 Windows 上，都没有人在控制台前打字，也都不在 Windows Terminal 里显示输出。没有用例改变。 |
