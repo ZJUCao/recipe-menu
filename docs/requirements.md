@@ -1,8 +1,8 @@
 ---
 troy-doc: "requirements"
 lang: "en"
-version: "2.6"
-updated: "2026-11-29"
+version: "2.7"
+updated: "2026-11-30"
 status: "Approved by Troy on 2026-11-15"
 mirror: "requirements.zh-CN.md"
 ---
@@ -214,7 +214,7 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 
 ## 7. Non-functional requirements
 
-- **Platform.** The tool runs on Troy's Windows 11 PC, in Windows Terminal with Windows PowerShell 5.1 and PowerShell 7. CI also runs the tests on Linux.
+- **Platform.** The tool runs on Troy's Windows 11 PC, in Windows Terminal with Windows PowerShell 5.1 and PowerShell 7. CI runs the tests on Linux and on Windows.
 - **Installation.** `recipe-menu` runs from any folder in PowerShell. The architecture says how Troy installs it.
 - **Chinese text.** Every data file is UTF-8, with or without a byte order mark. Output shows Chinese correctly in Windows Terminal without a change to any Windows setting. In aligned tables, a Chinese character takes two columns.
 - **Privacy.** The tool never uses the network. Recipes, menus, and shopping lists stay in the data folder.
@@ -291,3 +291,4 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | 2.4 | 2026-11-21 | F15 passes tests on main. Both sessions of its prototype read Troy's answers from the console, so the real run skips them; Troy types them in Windows Terminal in the v0.2 release test. The two helps of the F05 prototype list `add` after `search`, as Troy decided in the F15 design. |
 | 2.5 | 2026-11-28 | F16 passes tests on main. The first two sessions of its prototype open Notepad and wait until Troy closes it, so the real run skips them; F16-T25 runs them at main with a stand-in editor, and Troy edits in Notepad in the v0.2 release test. The two helps of the F05 prototype list `edit` after `add`, as Troy decided in the F16 design. |
 | 2.6 | 2026-11-29 | The `--version` line of the F05 prototype shows `recipe-menu 0.2.0`, the version of the v0.2.0 release: F05 design 2.11 says a release raises the version, and bug #139 raised it in `pyproject.toml` and `__version__`. |
+| 2.7 | 2026-11-30 | CI runs the tests on Linux and on Windows (section 7), for the project rule P02 that Troy picked in the v0.2.0 retrospective and approved on 2026-11-29, with this line. Q9 keeps the decision of 2026-11-09. |
