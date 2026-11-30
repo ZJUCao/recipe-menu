@@ -1,7 +1,7 @@
 ---
 troy-doc: "rules"
 lang: "zh-CN"
-version: "3.0"
+version: "4.0"
 updated: "2026-11-30"
 status: "Troy 已于 2026-11-30 批准"
 mirror-of: "rules.md"
@@ -45,6 +45,7 @@ mirror-of: "rules.md"
 | R23 | 在 troy-mode 运行的命令里，Python 永远不从标准输入读取程序：不用 `python -`，不用 `python -i`，也不在没有脚本、`-c` 或 `-m` 的情况下运行 `python`，无论标准输入来自 heredoc、管道、`/dev/null`，还是什么都没有。这样的运行可能卡在 Python 的交互提示符上。把脚本写到 scratchpad 里的一个文件中，再用项目的 Python 运行这个文件。 | 硬 | Hook（命令启动前就拒绝） | troy-mode | 2026-11-28 |
 | R24 | 只有当 PR 的分支包含最新的 `origin/main`、并且检查在这个头提交上通过时，PR 才能合并。推送之后 `main` 变了的话，troy-mode 先 rebase、推送，再等一遍检查，这样两个各自通过的 PR 合在一起也不会弄坏 `main`。 | 流程 | troy-mode | troy-mode | 2026-11-29 |
 | P01 | 测试辅助模块（`tests/` 或 `version-tests/` 下 pytest 不从中收集测试的 Python 文件，即文件名既不符合 `test_*.py` 也不符合 `*_test.py`）的文档注释说明模块的用途和它遵守的限制，比如导入时不调用任何接口。它不写出模块自己定义或导入的函数、类和常量的名字，也不写出测试从别的模块取用的名字：这些函数、类和常量各自在自己的文档注释里说明用途。限制说明模块不做什么，其中可以写出模块不碰的接口或值，即使模块导入了它。改动测试辅助模块的 PR 同时让它的文档注释符合本规则。 | 审查 | 测试经理和代码审查员。名字部分由 CI 检查：`.github/workflows/project-rules.yml` 的 P01 步骤在文档注释里出现这样的名字时失败：它写在反引号里，或是含 `_` 或两个大写字母的裸词，并且是模块在顶层定义的名字，或是从别的模块导入、却不在含有 no、not、nothing、never 等否定词的句子里的名字。 | project | 2026-11-16 |
+| P02 | 每个 PR 的 CI 除了在 Linux 上，也在 Windows 上运行语言包的代码检查：ruff、mypy、测试和 `troy-check code`，由 `.github/workflows/project-rules.yml` 中的作业 `windows-code` 运行。只能在一种系统上运行的测试带 `@pytest.mark.only_on("linux")` 或 `@pytest.mark.only_on("win32")`，并在测试计划中说明原因；它在另一种系统上被取消选择，而不是跳过，所以每个作业的报告只含必须在该系统上通过的测试。R11 的覆盖率仍由 Linux 作业检查。 | 硬 | CI（project-rules.yml） | project | 2026-11-30 |
 
 ## 3. 修改记录
 
@@ -57,3 +58,4 @@ mirror-of: "rules.md"
 | 2.2 | 2026-11-28 | troy-mode 的规则更新到 tstack 0.20.1。 |
 | 2.3 | 2026-11-29 | troy-mode 的规则更新到 tstack 0.21.0。 |
 | 3.0 | 2026-11-30 | 修改 P01，Troy 于 2026-11-29 根据 v0.2.0 回顾批准：`.github/workflows/project-rules.yml` 的 P01 步骤检查测试辅助模块文档注释里的名字，P01 的其余部分仍由审查保证。违反检查的两个文件已先在 #154 修好，所以这条检查没有 baseline。已有代码：用清理 PR 修复。 |
+| 4.0 | 2026-11-30 | 新增 P02，Troy 于 2026-11-29 在 v0.2.0 回顾中选定（提案 6），并于 2026-11-29 批准：语言包的代码检查也在 Windows 上运行。清理 PR 已在本 PR 之前合并（#159），所以 P02 没有基线。已有代码：用清理 PR 修复。 |
