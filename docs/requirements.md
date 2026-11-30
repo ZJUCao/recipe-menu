@@ -1,9 +1,9 @@
 ---
 troy-doc: "requirements"
 lang: "en"
-version: "2.7"
-updated: "2026-11-30"
-status: "Approved by Troy on 2026-11-15"
+version: "3.0"
+updated: "2026-11-29"
+status: "Approved by Troy on 2026-11-29"
 mirror: "requirements.zh-CN.md"
 ---
 
@@ -292,3 +292,4 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | 2.5 | 2026-11-28 | F16 passes tests on main. The first two sessions of its prototype open Notepad and wait until Troy closes it, so the real run skips them; F16-T25 runs them at main with a stand-in editor, and Troy edits in Notepad in the v0.2 release test. The two helps of the F05 prototype list `edit` after `add`, as Troy decided in the F16 design. |
 | 2.6 | 2026-11-29 | The `--version` line of the F05 prototype shows `recipe-menu 0.2.0`, the version of the v0.2.0 release: F05 design 2.11 says a release raises the version, and bug #139 raised it in `pyproject.toml` and `__version__`. |
 | 2.7 | 2026-11-30 | CI runs the tests on Linux and on Windows (section 7), for the project rule P02 that Troy picked in the v0.2.0 retrospective and approved on 2026-11-29, with this line. Q9 keeps the decision of 2026-11-09. |
+| 3.0 | 2026-11-29 | Approved by Troy. |
