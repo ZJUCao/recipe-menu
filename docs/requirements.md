@@ -1,9 +1,9 @@
 ---
 troy-doc: "requirements"
 lang: "en"
-version: "3.0"
-updated: "2026-11-29"
-status: "Approved by Troy on 2026-11-29"
+version: "4.0"
+updated: "2026-12-09"
+status: "Approved by Troy on 2026-12-09"
 mirror: "requirements.zh-CN.md"
 ---
 
@@ -25,7 +25,7 @@ You work with two things: plain-text files in a data folder, which you edit in a
 
 | Path | What it holds | Who writes it |
 | --- | --- | --- |
-| `settings` | The default language, the meals of a day, and the default servings of a dish. | You. `init` creates it. |
+| `settings` | The default language, the meals of a day, the default servings of a dish, and how many earlier weeks `menu suggest` leaves out. | You. `init` creates it. |
 | `catalog` | The shopping categories in order, the ingredients, and the tags, each with a Chinese and an English name. | You. `init` creates it. |
 | `pantry` | The ingredients you always have at home. | You. `init` creates it. |
 | `recipes/` | One file per recipe. | You. |
@@ -76,7 +76,9 @@ A quantity without a unit uses the ingredient's default unit from the catalog. `
 
 In v0.2, `menu suggest` fills the empty meals of a week for you, `add` asks for a new recipe one line at a time, and `edit` opens a recipe in your editor and checks it after you close the editor.
 
-**The shopping list.** For one week menu, `shop` follows these rules:
+In v0.3, `menu suggest` leaves out the recipes of the two weeks before the week it fills, as long as other recipes are left, and `shop` makes one list for several weeks, such as `recipe-menu shop this next`.
+
+**The shopping list.** For one week menu, or for several week menus together, `shop` follows these rules:
 
 1. It scales each dish's ingredients by the dish's servings divided by the recipe's servings.
 2. It merges the lines of each catalog ingredient from all dishes into one line.
@@ -90,7 +92,7 @@ In v0.2, `menu suggest` fills the empty meals of a week for you, `add` asks for 
 
 **Errors.** Every message about a data file names the file and the place in it. The place is the line for a syntax mistake, and the field, such as "ingredient 3" or "Monday dinner", for a wrong value. A command exits with code 0 when it worked, 1 when the data has an error or a file is missing, and 2 when the command line is wrong.
 
-**Your files stay as you wrote them.** `init` and `menu new` create a file only where none exists, and refuse otherwise. `shop` writes only its own file in `shopping/`, and replaces the file of the same week. v0.1 changes no other file.
+**Your files stay as you wrote them.** `init` and `menu new` create a file only where none exists, and refuse otherwise. `shop` writes only its own file in `shopping/`, and replaces the file of the same week, or of the same weeks. v0.1 changes no other file.
 
 ### 3.1 Prototypes
 
@@ -109,6 +111,8 @@ Each prototype is a PowerShell session in Windows Terminal that runs the same co
 | Suggest a week menu | F14 | `docs/prototypes/F14-suggest.md` |
 | Add a recipe | F15 | `docs/prototypes/F15-add.md` |
 | Edit a recipe | F16 | `docs/prototypes/F16-edit.md` |
+| Suggest without recent dishes | F17 | `docs/prototypes/F17-recent.md` |
+| Shop for several weeks | F18 | `docs/prototypes/F18-shop-weeks.md` |
 
 ## 4. Features
 
@@ -130,8 +134,10 @@ Each prototype is a PowerShell session in Windows Terminal that runs the same co
 | F14 | Suggest a week menu | F05 | F06, F11 | v0.2 | Ran for real on Troy's PC |
 | F15 | Add a recipe | F05 | F03, F04, F07 | v0.2 | Passes tests on main |
 | F16 | Edit a recipe | F05 | F07 | v0.2 | Passes tests on main |
+| F17 | Suggest without recent dishes | F05, F14 | F06 | v0.3 | Not started |
+| F18 | Shop for several weeks | F05, F12, F13 | None | v0.3 | Not started |
 
-Every command depends hard on F05, because F05 provides the `recipe-menu` command that runs it. The other dependencies are soft: the feature can be built against the other feature's mock.
+Every command depends hard on F05, because F05 provides the `recipe-menu` command that runs it. F17 and F18 change accepted features, so each depends hard on them: F17 on F14, and F18 on F12 and F13. The other dependencies are soft: the feature can be built against the other feature's mock. F17 and F18 do not depend on each other.
 
 What each feature does:
 
@@ -151,6 +157,8 @@ What each feature does:
 - **F14 Suggest a week menu.** `recipe-menu menu suggest [WEEK]` fills each empty meal of the week's menu file with recipes chosen at random. Each empty meal gets the number of dishes that the settings give for that meal, 1 by default. No recipe appears twice in the week, and `--tag` limits the choice to recipes with that tag. When no recipe is left to choose, the remaining meals stay empty, and the command says how many. Filled meals and the rest of the file stay as they are. To swap a dish, empty its meal and run `menu suggest` again.
 - **F15 Add a recipe.** `recipe-menu add` asks for the ID, the names, the servings, the tags, the ingredients, and the steps, one line at a time. It checks each answer against the catalog, asks again after a wrong answer, and writes a new recipe file.
 - **F16 Edit a recipe.** `recipe-menu edit ID` opens the recipe's file in the editor that the settings name, Notepad by default. It waits until you close the editor, and then checks that recipe.
+- **F17 Suggest without recent dishes.** `menu suggest` leaves out the recipes in the menus of the weeks right before the week it fills: the 2 weeks before by default, a number of weeks that the settings change, where 0 leaves out none. A week with no menu file leaves out nothing, and the weeks after the week it fills do not count. When no other recipe is left for an empty meal, it takes one of the left-out recipes after all, first those of the earliest week, and it says how many meals got one. Only when those run out too do meals stay empty. The rules of F14 stay: no recipe twice in the week, `--tag`, and the number of dishes of each meal.
+- **F18 Shop for several weeks.** `recipe-menu shop [WEEK...]` takes one or more weeks and makes one shopping list of all their menus by the rules of section 3, so an ingredient that several weeks use gets one line. The list names the weeks with their dates, and counts the meals and dishes of all of them. It saves the list as one Markdown checklist named after the weeks in their order, whatever order you type them in, such as `shopping/2026-W47+2026-W48.md`. A week named twice counts once. When one of the weeks has no menu, `shop` gives the message of F13 for that week, saves nothing, and exits with code 1. With one week, `shop` works as F13 says.
 
 ## 5. Dependency graph and order
 
@@ -167,6 +175,11 @@ flowchart LR
   F05 --> F14
   F05 --> F15
   F05 --> F16
+  F05 --> F17
+  F05 --> F18
+  F12 --> F18
+  F13 --> F18
+  F14 --> F17
   F01 -.-> F03
   F01 -.-> F04
   F01 -.-> F09
@@ -195,6 +208,7 @@ flowchart LR
   F06 -.-> F11
   F06 -.-> F12
   F06 -.-> F14
+  F06 -.-> F17
   F07 -.-> F08
   F07 -.-> F15
   F07 -.-> F16
@@ -203,7 +217,7 @@ flowchart LR
   F12 -.-> F13
 ```
 
-Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16
+Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16, F17, F18
 
 ## 6. Version plan
 
@@ -211,6 +225,7 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | --- | --- | --- |
 | v0.1 | F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13 | You keep your recipes in files, plan a week by hand, and get the week's shopping list, in Chinese or English. |
 | v0.2 | F14, F15, F16 | The tool suggests a week's dishes, and you add and edit recipes from the command line. |
+| v0.3 | F17, F18 | The suggested dishes change from week to week, and one shopping list covers several weeks. |
 
 ## 7. Non-functional requirements
 
@@ -226,7 +241,7 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 
 | ID | Target | How it is measured | Features |
 | --- | --- | --- | --- |
-| PT01 | `check`, `list`, `show`, `search`, `menu show`, and `shop` each finish within 1 second with 1,000 recipes, 300 catalog ingredients, and 52 week menus in the data folder. | A test generates that data folder and runs each command 5 times on Troy's PC, from start to exit. The median time counts. | F07, F09, F10, F11, F13 |
+| PT01 | `check`, `list`, `show`, `search`, `menu show`, and `shop` each finish within 1 second with 1,000 recipes, 300 catalog ingredients, and 52 week menus in the data folder. `shop` of two weeks does too. | A test generates that data folder and runs each command 5 times on Troy's PC, from start to exit. The median time counts. | F07, F09, F10, F11, F13, F18 |
 
 ## 8. Out of scope
 
@@ -264,6 +279,7 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | Q16 | Can a meal hold several dishes? | Yes. A Chinese meal often has several dishes and rice. | Accepted by Troy on 2026-11-10. |
 | Q17 | What are the default servings of a dish? | 2, changed in the settings. | Accepted by Troy on 2026-11-10. |
 | Q18 | How does the shopping list round? | Up to whole numbers for counts, grams, and millilitres, so that you buy enough. | Accepted by Troy on 2026-11-10. |
+| Q19 | What does v0.3 hold? | F17, suggestions that leave out the dishes of the weeks before, and F18, one shopping list for several weeks. Neither depends on the other. | Picked by Troy on 2026-12-09 from five candidates, as recommended. |
 
 ## 10. Change log
 
@@ -293,3 +309,5 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | 2.6 | 2026-11-29 | The `--version` line of the F05 prototype shows `recipe-menu 0.2.0`, the version of the v0.2.0 release: F05 design 2.11 says a release raises the version, and bug #139 raised it in `pyproject.toml` and `__version__`. |
 | 2.7 | 2026-11-30 | CI runs the tests on Linux and on Windows (section 7), for the project rule P02 that Troy picked in the v0.2.0 retrospective and approved on 2026-11-29, with this line. Q9 keeps the decision of 2026-11-09. |
 | 3.0 | 2026-11-29 | Approved by Troy. |
+| 3.1 | 2026-12-09 | Added v0.3 with F17 Suggest without recent dishes and F18 Shop for several weeks, which Troy picked on 2026-12-09 (Q19), with their prototypes. The settings also give the weeks that `menu suggest` leaves out, `shop` replaces the file of the same weeks, and PT01 covers `shop` of two weeks. The F14 prototype says that its data folder holds no menu of the weeks before 2026-W48, so F17 leaves no recipe out there. |
+| 4.0 | 2026-12-09 | Approved by Troy. |

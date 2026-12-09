@@ -1,6 +1,6 @@
 # Prototype: suggest a week menu
 
-Feature: F14, in v0.2. A PowerShell session in Windows Terminal. This session assumes a data folder with 40 recipes, 16 of them with the tag 快手 (quick). The settings give each meal 1 dish.
+Feature: F14, in v0.2. A PowerShell session in Windows Terminal. This session assumes a data folder with 40 recipes, 16 of them with the tag 快手 (quick). The settings give each meal 1 dish. In each section, the two weeks before the week that it fills have no menu, so F17 leaves out no recipe.
 
 ## Fill an empty week
 
