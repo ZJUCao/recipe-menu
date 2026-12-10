@@ -1,9 +1,9 @@
 ---
 troy-doc: "architecture"
 lang: "en"
-version: "9.0"
-updated: "2026-11-29"
-status: "Approved by Troy on 2026-11-29"
+version: "10.0"
+updated: "2026-12-10"
+status: "Approved by Troy on 2026-12-10"
 mirror: "architecture.zh-CN.md"
 ---
 
@@ -52,7 +52,7 @@ The package is `recipe_menu` in `src/recipe_menu/`. Each module is a folder, and
 | datafile | `src/recipe_menu/datafile/**`. Created by F03. Later features add the writes and the shared checks that they need. The paths of the data folder's files, reading a TOML file, writing a file, problems with their places, and the value checks that several readers share, such as the servings. | `src/recipe_menu/datafile/__init__.py` | lang, text |
 | catalog | `src/recipe_menu/catalog/**`. Built by F03. Reads the catalog and the pantry, finds ingredients and tags by name in either language, and reports their problems. | `src/recipe_menu/catalog/__init__.py` | lang, units, text, datafile |
 | recipes | `src/recipe_menu/recipes/**`. Built by F04. Lists the recipe IDs, reads recipe files, and reports their problems. | `src/recipe_menu/recipes/__init__.py` | lang, units, text, datafile, catalog |
-| settings | `src/recipe_menu/settings/**`. Built by F05. Reads the settings file: the language, the meals, and the default servings. F14 and F16 add their settings in v0.2. | `src/recipe_menu/settings/__init__.py` | lang, text, datafile |
+| settings | `src/recipe_menu/settings/**`. Built by F05. Reads the settings file: the language, the meals, and the default servings. F14 and F16 add their settings in v0.2, and F17 adds in v0.3 the number of recent weeks whose recipes menu suggest leaves out. | `src/recipe_menu/settings/__init__.py` | lang, text, datafile |
 | menus | `src/recipe_menu/menus/**`. Built by F06. ISO weeks, this week and next week, dates and day names in both languages, and reading week menu files with their problems. | `src/recipe_menu/menus/__init__.py` | lang, text, datafile, settings, recipes |
 | shopping | `src/recipe_menu/shopping/**`. Built by F12. Builds the shopping list from a week menu, its recipes, the catalog, and the pantry. Reads no file. | `src/recipe_menu/shopping/__init__.py` | lang, units, catalog, recipes, menus |
 | app | `src/recipe_menu/app/**`. Built by F05. The values that connect cli with the commands: the context, the command description, the usage error, and the lines that show a problem in a data file. | `src/recipe_menu/app/__init__.py` | lang, text, datafile, settings |
@@ -140,11 +140,11 @@ The values below cross module boundaries. Each one is an immutable dataclass or 
 
 ### 5.1 Data files
 
-The keys and shapes of every file are those of `docs/prototypes/example-data.md`. F03 to F06 list the checks on each key in their designs. Files are read as UTF-8, with or without a byte order mark. The tool writes UTF-8 without a byte order mark, with LF line ends.
+The keys and shapes of every file are those of `docs/prototypes/example-data.md`, and `settings.toml` may also hold the optional keys `dishes`, `editor`, and `recent_weeks`, which that file leaves out. F03 to F06 list the checks on each key in their designs. Files are read as UTF-8, with or without a byte order mark. The tool writes UTF-8 without a byte order mark, with LF line ends.
 
 | File | What it holds | Read by | Written by |
 | --- | --- | --- | --- |
-| `settings.toml` | `language`, `meals`, and `servings`. In v0.2, F14 adds the dishes per meal and F16 adds the editor. | settings | init |
+| `settings.toml` | `language`, `meals`, and `servings`. In v0.2, F14 adds the dishes per meal and F16 adds the editor. In v0.3, F17 adds `recent_weeks`: `menu suggest` leaves out the recipes in the menus of that many weeks right before the week that it fills. It is a whole number from 0 to 52, 2 without the key, and 0 leaves out no week. `init` writes none of these three keys. | settings | init |
 | `catalog.toml` | `categories`, `ingredients`, and `tags`, in shopping order. | catalog | init |
 | `pantry.toml` | `pantry`, a list of ingredient names. | catalog | init |
 | `recipes/<id>.toml` | `name`, `servings`, `tags`, `ingredients`, and `steps`. | recipes | init writes `tomato-egg.toml`. In v0.2, add writes new recipes. |
@@ -172,7 +172,7 @@ The keys and shapes of every file are those of `docs/prototypes/example-data.md`
 | `Recipe` | recipes | `id: str`, `name: BiText`, `servings: int` (1 or more), `tags: tuple[Tag, ...]`, `ingredients: tuple[RecipeIngredient, ...]`, and the steps as a tuple of strings for each language. | The ID is the file name without `.toml`. IDs compare exactly as written, so Windows and Linux give the same result. |
 | `RecipeIngredient` | recipes | `ingredient: Ingredient`, `quantity: Quantity`, and `note: BiText or None`. | The reader gives a quantity without a unit the ingredient's default unit. |
 | `Meal` | settings | `BREAKFAST`, `LUNCH`, and `DINNER`, in this order, with their names in both languages. | A `StrEnum`, with the values that the files use. |
-| `Settings` | settings | `language: Lang or None`, `meals: tuple[Meal, ...]`, and `servings: int`. | Defaults: no language, lunch and dinner, and 2 servings. In v0.2, F14 adds `dishes`, the number of dishes of each meal, each from 1 to 10 and 1 by default. F16 adds `editor`, the program that `edit` starts and its options, a tuple of `str` from the key `editor`, `("notepad",)` by default on every system. |
+| `Settings` | settings | `language: Lang or None`, `meals: tuple[Meal, ...]`, and `servings: int`. | Defaults: no language, lunch and dinner, and 2 servings. In v0.2, F14 adds `dishes`, the number of dishes of each meal, each from 1 to 10 and 1 by default. F16 adds `editor`, the program that `edit` starts and its options, a tuple of `str` from the key `editor`, `("notepad",)` by default on every system. In v0.3, F17 adds `recent_weeks`, an `int` from the key `recent_weeks`: the number of weeks right before the week that `menu suggest` fills whose menus' recipes it leaves out, from 0 to 52 and 2 by default, where 0 leaves out no week. |
 | `IsoWeek` | menus | `year: int` and `week: int`. | Written as `2026-W47`. Gives its seven dates. `this` and `next` come from today's date, which the caller passes in. |
 | `Dish` | menus | `recipe_id: str` and `servings: int`. | The reader fills in the settings' servings when the file gives none, so later modules never need the settings for a dish. |
 | `WeekMenu` | menus | `week: IsoWeek`, and the dishes of each meal of each day, Monday to Sunday. | Holds the meals that the settings name. |
@@ -307,3 +307,5 @@ Troy accepted ADR-0001 to ADR-0007 on 2026-11-10 by approving this document, ADR
 | 8.0 | 2026-11-29 | Approved by Troy. |
 | 8.1 | 2026-11-30 | Records the project rule P02, which Troy approved on 2026-11-29 from the v0.2.0 retrospective with option A of the Architect's proposal (ADR-0016, proposed), and the line of requirements 7 that Troy approved with it: CI runs the tests on Linux and on Windows. Section 1: CI runs on Linux and on Windows. Section 2, the row Checks: the project's job `windows-code` in `.github/workflows/project-rules.yml` runs ruff, mypy, pytest, and `troy-check code` on Windows, and R11's coverage is judged by the Linux job only. Section 10, "Both systems": a test that can run on one system only carries `@pytest.mark.only_on("linux")` or `@pytest.mark.only_on("win32")`, which two hooks in `tests/conftest.py` register and apply. The other system deselects it, so R10 holds in each job, and no test carries `skipif` on the system. A test that runs on Windows only cannot be a bug's only reproduction test. Section 10, the console: no CI job shows its output in Windows Terminal, which keeps the reason for Troy's check by hand true now that CI also runs on Windows. Section 10, Performance: CI runs on both systems, on machines that are not fixed, and the 1-second limit is the limit for Troy's PC. Section 11 lists ADR-0016 as proposed. Every other rule stays as Troy approved it. |
 | 9.0 | 2026-11-29 | Approved by Troy. |
+| 9.1 | 2026-12-10 | Records the setting `recent_weeks` of version 1.0 of the F17 design, which Troy approved on 2026-12-10 with option 1 of points A and B and the proposal of point F. Section 3, the row of `settings`: F17 adds in v0.3 the number of recent weeks whose recipes menu suggest leaves out. Section 5.1: the first sentence says that `settings.toml` may also hold the optional keys `dishes`, `editor`, and `recent_weeks`, which `docs/prototypes/example-data.md` leaves out. The row of `settings.toml` names `recent_weeks`, a whole number from 0 to 52 and 2 without the key, and says that `init` writes none of the three keys (point B). Section 5.2, the row of `Settings`: F17 adds the field `recent_weeks`. No ADR: the key adds a setting, as `dishes` and `editor` did, and changes no module, dependency direction, or rule, and the F17 design records the choice (choice 4, points A, B, and F). Every other rule stays as Troy approved it. |
+| 10.0 | 2026-12-10 | Approved by Troy. |
