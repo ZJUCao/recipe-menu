@@ -1,9 +1,9 @@
 ---
 troy-doc: "requirements"
 lang: "en"
-version: "4.0"
-updated: "2026-12-09"
-status: "Approved by Troy on 2026-12-09"
+version: "5.0"
+updated: "2026-12-10"
+status: "Approved by Troy on 2026-12-10"
 mirror: "requirements.zh-CN.md"
 ---
 
@@ -30,7 +30,7 @@ You work with two things: plain-text files in a data folder, which you edit in a
 | `pantry` | The ingredients you always have at home. | You. `init` creates it. |
 | `recipes/` | One file per recipe. | You. |
 | `menus/` | One file per week menu. | You. `menu new` creates each one. |
-| `shopping/` | One Markdown checklist per week. | `shop`. |
+| `shopping/` | One Markdown checklist per week, or per set of weeks that `shop` covers in one list. | `shop`. |
 
 **A recipe** has these parts:
 
@@ -135,7 +135,7 @@ Each prototype is a PowerShell session in Windows Terminal that runs the same co
 | F15 | Add a recipe | F05 | F03, F04, F07 | v0.2 | Passes tests on main |
 | F16 | Edit a recipe | F05 | F07 | v0.2 | Passes tests on main |
 | F17 | Suggest without recent dishes | F05, F14 | F06 | v0.3 | Not started |
-| F18 | Shop for several weeks | F05, F12, F13 | None | v0.3 | Not started |
+| F18 | Shop for several weeks | F05, F12, F13 | None | v0.3 | Needs rework (at most 8 weeks in one list) |
 
 Every command depends hard on F05, because F05 provides the `recipe-menu` command that runs it. F17 and F18 change accepted features, so each depends hard on them: F17 on F14, and F18 on F12 and F13. The other dependencies are soft: the feature can be built against the other feature's mock. F17 and F18 do not depend on each other.
 
@@ -158,7 +158,7 @@ What each feature does:
 - **F15 Add a recipe.** `recipe-menu add` asks for the ID, the names, the servings, the tags, the ingredients, and the steps, one line at a time. It checks each answer against the catalog, asks again after a wrong answer, and writes a new recipe file.
 - **F16 Edit a recipe.** `recipe-menu edit ID` opens the recipe's file in the editor that the settings name, Notepad by default. It waits until you close the editor, and then checks that recipe.
 - **F17 Suggest without recent dishes.** `menu suggest` leaves out the recipes in the menus of the weeks right before the week it fills: the 2 weeks before by default, a number of weeks that the settings change, where 0 leaves out none. A week with no menu file leaves out nothing, and the weeks after the week it fills do not count. When no other recipe is left for an empty meal, it takes one of the left-out recipes after all, first those of the earliest week, and it says how many meals got one. Only when those run out too do meals stay empty. The rules of F14 stay: no recipe twice in the week, `--tag`, and the number of dishes of each meal.
-- **F18 Shop for several weeks.** `recipe-menu shop [WEEK...]` takes one or more weeks and makes one shopping list of all their menus by the rules of section 3, so an ingredient that several weeks use gets one line. The list names the weeks with their dates, and counts the meals and dishes of all of them. It saves the list as one Markdown checklist named after the weeks in their order, whatever order you type them in, such as `shopping/2026-W47+2026-W48.md`. A week named twice counts once. When one of the weeks has no menu, `shop` gives the message of F13 for that week, saves nothing, and exits with code 1. With one week, `shop` works as F13 says.
+- **F18 Shop for several weeks.** `recipe-menu shop [WEEK...]` takes one or more weeks, at most 8 different ones, and makes one shopping list of all their menus by the rules of section 3, so an ingredient that several weeks use gets one line. The list names the weeks with their dates, and counts the meals and dishes of all of them. It saves the list as one Markdown checklist named after the weeks in their order, whatever order you type them in, such as `shopping/2026-W47+2026-W48.md`. A week named twice counts once. More than 8 different weeks is a usage error: `shop` says that one list covers at most 8 weeks, reads no file, and exits with code 2. When one of the weeks has no menu, `shop` gives the message of F13 for that week, saves nothing, and exits with code 1. With one week, `shop` works as F13 says.
 
 ## 5. Dependency graph and order
 
@@ -280,6 +280,7 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | Q17 | What are the default servings of a dish? | 2, changed in the settings. | Accepted by Troy on 2026-11-10. |
 | Q18 | How does the shopping list round? | Up to whole numbers for counts, grams, and millilitres, so that you buy enough. | Accepted by Troy on 2026-11-10. |
 | Q19 | What does v0.3 hold? | F17, suggestions that leave out the dishes of the weeks before, and F18, one shopping list for several weeks. Neither depends on the other. | Picked by Troy on 2026-12-09 from five candidates, as recommended. |
+| Q20 | How many weeks may one shopping list cover? | At most 8 different weeks. The file of a list is named after its weeks, and in the default data folder its save fails from 25 weeks on, because the path grows too long for Windows. | Decided by Troy on 2026-12-10 in the F18 design (point C), as recommended. |
 
 ## 10. Change log
 
@@ -311,3 +312,5 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | 3.0 | 2026-11-29 | Approved by Troy. |
 | 3.1 | 2026-12-09 | Added v0.3 with F17 Suggest without recent dishes and F18 Shop for several weeks, which Troy picked on 2026-12-09 (Q19), with their prototypes. The settings also give the weeks that `menu suggest` leaves out, `shop` replaces the file of the same weeks, and PT01 covers `shop` of two weeks. The F14 prototype says that its data folder holds no menu of the weeks before 2026-W48, so F17 leaves no recipe out there. |
 | 4.0 | 2026-12-09 | Approved by Troy. |
+| 4.1 | 2026-12-10 | F18 covers at most 8 different weeks in one list, and more is a usage error with exit code 2, as Troy decided in the F18 design on 2026-12-10 (point C, Q20). The `shopping/` row of section 3 names the checklist of a set of weeks. F18 needs rework for the limit. |
+| 5.0 | 2026-12-10 | Approved by Troy. |
