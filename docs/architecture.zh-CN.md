@@ -1,9 +1,9 @@
 ---
 troy-doc: "architecture"
 lang: "zh-CN"
-version: "9.0"
-updated: "2026-11-29"
-status: "Troy 已于 2026-11-29 批准"
+version: "10.0"
+updated: "2026-12-10"
+status: "Troy 已于 2026-12-10 批准"
 mirror-of: "architecture.md"
 ---
 
@@ -52,7 +52,7 @@ mirror-of: "architecture.md"
 | datafile | `src/recipe_menu/datafile/**`。由 F03 创建，之后的功能按需加入写文件的部分和公用的检查。数据文件夹里各文件的路径、读取 TOML 文件、写文件、带位置的问题，以及几个读取模块共用的值检查，比如份数。 | `src/recipe_menu/datafile/__init__.py` | lang, text |
 | catalog | `src/recipe_menu/catalog/**`。由 F03 构建。读取目录和常备清单，按任一语言的名称找到食材和标签，并报告其中的问题。 | `src/recipe_menu/catalog/__init__.py` | lang, units, text, datafile |
 | recipes | `src/recipe_menu/recipes/**`。由 F04 构建。列出菜谱 ID，读取菜谱文件，并报告其中的问题。 | `src/recipe_menu/recipes/__init__.py` | lang, units, text, datafile, catalog |
-| settings | `src/recipe_menu/settings/**`。由 F05 构建。读取设置文件：语言、几餐和默认份数。v0.2 里 F14 和 F16 加入各自的设置。 | `src/recipe_menu/settings/__init__.py` | lang, text, datafile |
+| settings | `src/recipe_menu/settings/**`。由 F05 构建。读取设置文件：语言、几餐和默认份数。v0.2 里 F14 和 F16 加入各自的设置，v0.3 里 F17 加入最近几周的周数，menu suggest 避开这几周菜单里的菜谱。 | `src/recipe_menu/settings/__init__.py` | lang, text, datafile |
 | menus | `src/recipe_menu/menus/**`。由 F06 构建。ISO 周、本周和下周、两种语言的日期和星期名，以及读取周菜单文件并报告其中的问题。 | `src/recipe_menu/menus/__init__.py` | lang, text, datafile, settings, recipes |
 | shopping | `src/recipe_menu/shopping/**`。由 F12 构建。由一个周菜单、它的菜谱、目录和常备清单生成购物清单。不读任何文件。 | `src/recipe_menu/shopping/__init__.py` | lang, units, catalog, recipes, menus |
 | app | `src/recipe_menu/app/**`。由 F05 构建。连接 cli 和各命令的值：上下文、命令描述、用法错误，以及显示数据文件中问题的那几行。 | `src/recipe_menu/app/__init__.py` | lang, text, datafile, settings |
@@ -140,11 +140,11 @@ flowchart TD
 
 ### 5.1 数据文件
 
-每个文件的键和结构就是 `docs/prototypes/example-data.md` 里的样子。F03 到 F06 在各自的设计里列出对每个键的检查。读取时文件按 UTF-8 解码，带不带字节顺序标记都可以。工具写出的文件是不带字节顺序标记的 UTF-8，换行符为 LF。
+每个文件的键和结构就是 `docs/prototypes/example-data.md` 里的样子；`settings.toml` 还可以有可选的键 `dishes`、`editor` 和 `recent_weeks`，那个文件里没有写它们。F03 到 F06 在各自的设计里列出对每个键的检查。读取时文件按 UTF-8 解码，带不带字节顺序标记都可以。工具写出的文件是不带字节顺序标记的 UTF-8，换行符为 LF。
 
 | 文件 | 内容 | 由谁读取 | 由谁写出 |
 | --- | --- | --- | --- |
-| `settings.toml` | `language`、`meals` 和 `servings`。v0.2 里 F14 加入每餐几道菜，F16 加入编辑器。 | settings | init |
+| `settings.toml` | `language`、`meals` 和 `servings`。v0.2 里 F14 加入每餐几道菜，F16 加入编辑器。v0.3 里 F17 加入 `recent_weeks`：`menu suggest` 避开它所填那一周紧挨着的前这么多周菜单里的菜谱。它是 0 到 52 之间的整数，没有这个键时是 2，写 0 就不避开任何一周。`init` 不写这三个键。 | settings | init |
 | `catalog.toml` | `categories`、`ingredients` 和 `tags`，按购物顺序排列。 | catalog | init |
 | `pantry.toml` | `pantry`，一个食材名称的列表。 | catalog | init |
 | `recipes/<id>.toml` | `name`、`servings`、`tags`、`ingredients` 和 `steps`。 | recipes | init 写出 `tomato-egg.toml`。v0.2 里 add 写出新菜谱。 |
@@ -172,7 +172,7 @@ flowchart TD
 | `Recipe` | recipes | `id: str`、`name: BiText`、`servings: int`（1 或更多）、`tags: tuple[Tag, ...]`、`ingredients: tuple[RecipeIngredient, ...]`，以及每种语言一组字符串元组形式的步骤。 | ID 是去掉 `.toml` 的文件名。ID 按原样精确比较，所以 Windows 和 Linux 的结果相同。 |
 | `RecipeIngredient` | recipes | `ingredient: Ingredient`、`quantity: Quantity` 和 `note: BiText 或 None`。 | 没写单位的数量，读取时使用该食材的默认单位。 |
 | `Meal` | settings | 按顺序为 `BREAKFAST`、`LUNCH` 和 `DINNER`，带两种语言的名称。 | 一个 `StrEnum`，值就是文件里用的写法。 |
-| `Settings` | settings | `language: Lang 或 None`、`meals: tuple[Meal, ...]` 和 `servings: int`。 | 默认值：不指定语言，午餐和晚餐，2 份。v0.2 里 F14 加入 `dishes`，即每一餐几道菜，每餐 1 到 10 道，默认 1 道。F16 加入 `editor`，即 `edit` 启动的程序和它的选项，是由键 `editor` 读出的 `str` 元组，在每个系统上默认都是 `("notepad",)`。 |
+| `Settings` | settings | `language: Lang 或 None`、`meals: tuple[Meal, ...]` 和 `servings: int`。 | 默认值：不指定语言，午餐和晚餐，2 份。v0.2 里 F14 加入 `dishes`，即每一餐几道菜，每餐 1 到 10 道，默认 1 道。F16 加入 `editor`，即 `edit` 启动的程序和它的选项，是由键 `editor` 读出的 `str` 元组，在每个系统上默认都是 `("notepad",)`。v0.3 里 F17 加入 `recent_weeks`，是由键 `recent_weeks` 读出的 `int`：`menu suggest` 所填那一周紧挨着的前几周的周数，它避开这几周菜单里的菜谱；取值 0 到 52，默认 2，0 表示不避开任何一周。 |
 | `IsoWeek` | menus | `year: int` 和 `week: int`。 | 写作 `2026-W47`。能给出它的七个日期。`this` 和 `next` 由调用方传入的今天日期算出。 |
 | `Dish` | menus | `recipe_id: str` 和 `servings: int`。 | 文件没写份数时，读取函数填入设置里的份数，所以后面的模块不需要为一道菜去读设置。 |
 | `WeekMenu` | menus | `week: IsoWeek`，以及周一到周日每天每餐的菜。 | 只包含设置里列出的几餐。 |
@@ -307,3 +307,5 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | 8.0 | 2026-11-29 | Troy 批准。 |
 | 8.1 | 2026-11-30 | 记下 Troy 于 2026-11-29 在 v0.2.0 回顾里按架构师提案的选项 A 批准的项目规则 P02（ADR-0016，提议中），以及 Troy 随它一起批准的需求 7 的那一行：CI 在 Linux 和 Windows 上运行测试。第 1 节：CI 在 Linux 和 Windows 上运行。第 2 节的“检查”一行：项目的作业 `windows-code`（在 `.github/workflows/project-rules.yml` 里）在 Windows 上运行 ruff、mypy、pytest 和 `troy-check code`，R11 的覆盖率只由 Linux 作业判断。第 10 节的“两个系统”：只能在一个系统上运行的测试带 `@pytest.mark.only_on("linux")` 或 `@pytest.mark.only_on("win32")`，由 `tests/conftest.py` 里的两个钩子注册并应用。另一个系统不选中它，所以 R10 在每个作业里都成立；没有测试按系统带 `skipif`。只能在 Windows 上运行的测试不能是一个 bug 唯一的复现测试。第 10 节的“控制台”：CI 的作业都不在 Windows Terminal 里显示输出；CI 现在也在 Windows 上运行，这样写，请 Troy 手动检查的理由仍然成立。第 10 节的“性能”：CI 在两个系统上运行，机器都不固定，1 秒的限制是给 Troy 的电脑的。第 11 节把 ADR-0016 列为提议中。其他规则都保持 Troy 批准时的样子。 |
 | 9.0 | 2026-11-29 | Troy 批准。 |
+| 9.1 | 2026-12-10 | 记下 F17 设计 1.0 版里的设置 `recent_weeks`；Troy 于 2026-12-10 批准了这一版，选定 A 点和 B 点的做法 1，以及 F 点的提议。第 3 节的 `settings` 一行：v0.3 里 F17 加入最近几周的周数，menu suggest 避开这几周菜单里的菜谱。第 5.1 节：第一句写明 `settings.toml` 还可以有可选的键 `dishes`、`editor` 和 `recent_weeks`，`docs/prototypes/example-data.md` 里没有写它们。`settings.toml` 一行写上 `recent_weeks`，它是 0 到 52 之间的整数，没有这个键时是 2，并写明 `init` 不写这三个键（B 点）。第 5.2 节的 `Settings` 一行：F17 加入字段 `recent_weeks`。没有新的 ADR：这个键像 `dishes` 和 `editor` 一样只是加一项设置，不改变任何模块、依赖方向或规则，F17 设计已经记下了这个选择（选择 4，A、B 和 F 点）。其他规则都保持 Troy 批准时的样子。 |
+| 10.0 | 2026-12-10 | Troy 批准。 |
