@@ -4,8 +4,10 @@ Every message is internal to the module. The output of ``recipe-menu menu sugges
 them, of ``NOT_A_WEEK`` and ``NO_MENU`` of ``menus``, and of the problems that the readers and
 ``replace_file`` give. ``FILLED``, ``FILLED_WITH_TAG``, ``FILLED_SOME``,
 ``FILLED_SOME_WITH_TAG``, ``KEPT``, ``STAY_EMPTY``, ``STAY_EMPTY_WITH_TAG``, ``TOO_FEW``,
-``TOO_FEW_WITH_TAG``, and ``UNKNOWN_TAG`` are plurals, each picked by its ``count``, or
-``UNKNOWN_TAG`` by the number of the catalog's tags.
+``TOO_FEW_WITH_TAG``, ``UNKNOWN_TAG``, ``LEFT_OUT``, ``LEFT_OUT_OF_WEEKS``,
+``LEFT_OUT_WITH_TAG``, ``LEFT_OUT_OF_WEEKS_WITH_TAG``, ``AFTER_ALL``, ``AFTER_ALL_OF_WEEKS``,
+``AFTER_ALL_WITH_TAG``, and ``AFTER_ALL_OF_WEEKS_WITH_TAG`` are plurals, each picked by its
+``count``, or ``UNKNOWN_TAG`` by the number of the catalog's tags.
 """
 
 from typing import Final
@@ -155,4 +157,96 @@ UNKNOWN_TAG: Final[Plural] = Plural(
 NO_TAGS: Final[Message] = Message(
     'Unknown tag "{value}". The catalog has no tags.',
     "未知标签“{value}”。目录里没有标签。",
+)
+
+# The line about the left-out recipes, for one week and for more weeks, with and without
+# ``--tag``. ``{week}`` and ``{weeks}`` name the weeks of the menus.
+LEFT_OUT: Final[Plural] = Plural(
+    Message(
+        "Left out the {count} recipe of the menu of {week}.",
+        "避开了 {week} 菜单里的 {count} 个菜谱。",
+    ),
+    Message(
+        "Left out the {count} recipes of the menu of {week}.",
+        "避开了 {week} 菜单里的 {count} 个菜谱。",
+    ),
+)
+LEFT_OUT_OF_WEEKS: Final[Plural] = Plural(
+    Message(
+        "Left out the {count} recipe of the menus of {weeks}.",
+        "避开了 {weeks} 菜单里的 {count} 个菜谱。",
+    ),
+    Message(
+        "Left out the {count} recipes of the menus of {weeks}.",
+        "避开了 {weeks} 菜单里的 {count} 个菜谱。",
+    ),
+)
+LEFT_OUT_WITH_TAG: Final[Plural] = Plural(
+    Message(
+        'Left out the {count} recipe of the menu of {week} that has the tag "{tag}".',
+        "避开了 {week} 菜单里带有标签“{tag}”的 {count} 个菜谱。",
+    ),
+    Message(
+        'Left out the {count} recipes of the menu of {week} that have the tag "{tag}".',
+        "避开了 {week} 菜单里带有标签“{tag}”的 {count} 个菜谱。",
+    ),
+)
+LEFT_OUT_OF_WEEKS_WITH_TAG: Final[Plural] = Plural(
+    Message(
+        'Left out the {count} recipe of the menus of {weeks} that has the tag "{tag}".',
+        "避开了 {weeks} 菜单里带有标签“{tag}”的 {count} 个菜谱。",
+    ),
+    Message(
+        'Left out the {count} recipes of the menus of {weeks} that have the tag "{tag}".',
+        "避开了 {weeks} 菜单里带有标签“{tag}”的 {count} 个菜谱。",
+    ),
+)
+
+# The line about the meals that got a left-out recipe after all, for one week and for more weeks,
+# with and without ``--tag``.
+AFTER_ALL: Final[Plural] = Plural(
+    Message(
+        "{count} meal got a recipe of {week} after all, because no other recipe was left.",
+        "有 {count} 餐还是用了 {week} 的菜谱，因为没有别的菜谱可选了。",
+    ),
+    Message(
+        "{count} meals got a recipe of {week} after all, because no other recipe was left.",
+        "有 {count} 餐还是用了 {week} 的菜谱，因为没有别的菜谱可选了。",
+    ),
+)
+AFTER_ALL_OF_WEEKS: Final[Plural] = Plural(
+    Message(
+        "{count} meal got a recipe of the menus of {weeks} after all, "
+        "because no other recipe was left.",
+        "有 {count} 餐还是用了 {weeks} 菜单里的菜谱，因为没有别的菜谱可选了。",
+    ),
+    Message(
+        "{count} meals got a recipe of the menus of {weeks} after all, "
+        "because no other recipe was left.",
+        "有 {count} 餐还是用了 {weeks} 菜单里的菜谱，因为没有别的菜谱可选了。",
+    ),
+)
+AFTER_ALL_WITH_TAG: Final[Plural] = Plural(
+    Message(
+        "{count} meal got a recipe of {week} after all, "
+        'because no other recipe with the tag "{tag}" was left.',
+        "有 {count} 餐还是用了 {week} 的菜谱，因为没有别的带有标签“{tag}”的菜谱可选了。",
+    ),
+    Message(
+        "{count} meals got a recipe of {week} after all, "
+        'because no other recipe with the tag "{tag}" was left.',
+        "有 {count} 餐还是用了 {week} 的菜谱，因为没有别的带有标签“{tag}”的菜谱可选了。",
+    ),
+)
+AFTER_ALL_OF_WEEKS_WITH_TAG: Final[Plural] = Plural(
+    Message(
+        "{count} meal got a recipe of the menus of {weeks} after all, "
+        'because no other recipe with the tag "{tag}" was left.',
+        "有 {count} 餐还是用了 {weeks} 菜单里的菜谱，因为没有别的带有标签“{tag}”的菜谱可选了。",
+    ),
+    Message(
+        "{count} meals got a recipe of the menus of {weeks} after all, "
+        'because no other recipe with the tag "{tag}" was left.',
+        "有 {count} 餐还是用了 {weeks} 菜单里的菜谱，因为没有别的带有标签“{tag}”的菜谱可选了。",
+    ),
 )
