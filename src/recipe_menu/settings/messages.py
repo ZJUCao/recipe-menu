@@ -18,6 +18,8 @@ DISHES: Final[Message] = Message("dishes", "菜数")
 DISHES_OF: Final[Message] = Message("dishes of {meal}", "{meal}的菜数")
 # The place of the key ``editor``.
 EDITOR: Final[Message] = Message("editor", "编辑器")
+# The place of the key ``recent_weeks``.
+RECENT_WEEKS: Final[Message] = Message("recent_weeks", "避开的周数")
 
 # The names of the meals: a label inside a sentence, and a heading at the top of a column.
 BREAKFAST_LABEL: Final[Message] = Message("breakfast", "早餐")
@@ -53,4 +55,8 @@ EDITOR_NOT_A_COMMAND: Final[Message] = Message(
     "Put a path with spaces in double quotation marks, and close each one.",
     '“editor”必须先写程序，再写它的选项，比如 editor = "code --wait"。'
     "带空格的路径要放在英文双引号里，每个引号都要配对。",
+)
+RECENT_WEEKS_NOT_0_TO_52: Final[Message] = Message(
+    '"recent_weeks" must be a whole number from 0 to 52, such as 2, or 0 to leave out no week.',
+    "“recent_weeks”必须是 0 到 52 之间的整数，比如 2；写 0 就不避开任何一周。",
 )

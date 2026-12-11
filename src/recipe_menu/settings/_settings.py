@@ -76,10 +76,12 @@ def _check_editor(editor: object) -> None:
 
 @dataclass(frozen=True, slots=True)
 class Settings:
-    """The settings of a data folder: language, meals of each day, servings, dishes, and editor.
+    """The settings of a data folder: language, meals, servings, dishes, editor, and recent weeks.
 
-    ``Settings()`` gives the defaults. Two settings are equal when their five fields are equal,
+    ``Settings()`` gives the defaults. Two settings are equal when their six fields are equal,
     and a ``Settings`` is hashable.
+
+    The mock leaves out the constructor's checks.
 
     Attributes:
         language: The language of the commands when the command line has no ``--lang``, or
@@ -92,6 +94,8 @@ class Settings:
             exactly three whole numbers from 1 to 10, none a ``bool``.
         editor: The program that ``edit`` opens a recipe in, then its options: at least one
             ``str``. The first is not empty, and none holds U+0000.
+        recent_weeks: The number of weeks right before a week whose menus ``menu suggest`` leaves
+            out: from 0 to 52, where 0 leaves out no week. Not a ``bool``.
 
     Raises:
         TypeError: ``language`` is neither a ``Lang`` nor ``None``, such as the text ``"zh"``.
@@ -105,6 +109,8 @@ class Settings:
             1 or more than 10.
         TypeError: ``editor`` is not a tuple, or it holds an item that is not a ``str``.
         ValueError: ``editor`` is empty, its first item is empty, or an item holds U+0000.
+        TypeError: ``recent_weeks`` is not an ``int``, or it is a ``bool``.
+        ValueError: ``recent_weeks`` is less than 0 or more than 52.
     """
 
     language: Lang | None = None
@@ -112,13 +118,15 @@ class Settings:
     servings: int = 2
     dishes: tuple[int, int, int] = (1, 1, 1)
     editor: tuple[str, ...] = ("notepad",)
+    recent_weeks: int = 2
 
     def __post_init__(self) -> None:
         """Checks the fields.
 
         Raises:
             TypeError: A field has the wrong type.
-            ValueError: ``meals``, ``servings``, ``dishes``, or ``editor`` has a wrong value.
+            ValueError: ``meals``, ``servings``, ``dishes``, ``editor``, or ``recent_weeks`` has a
+                wrong value.
         """
         if self.language is not None and not isinstance(self.language, Lang):
             raise TypeError("language must be a Lang or None")
