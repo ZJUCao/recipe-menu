@@ -2,11 +2,12 @@
 
 The module holds the messages of ``edit`` and of the key ``editor`` of the settings as pairs of an
 English text and a Chinese text, the first lines, the prompt, and the report of the check as
-builders, the prototype texts, and the help. Every text is written out in full, so a test imports
-no message of the command, of the settings, of the check, or of the application, and reads no
-prototype file. A line names a recipe's file with the system's separator, as a problem does.
-Nothing here calls an interface of F16 when the module is imported. Chinese full-width marks are
-written in string literals only.
+builders, the prototype texts, and the help. The list of keys in the message of an unknown key is
+a mark that the check of ``f16_support`` reads by its start. Every other text is written out in
+full, so a test imports no message of the command, of the settings, of the check, or of the
+application, and reads no prototype file. A line names a recipe's file with the system's separator,
+as a problem does. Nothing here calls an interface of F16 when the module is imported. Chinese
+full-width marks are written in string literals only.
 """
 
 from collections.abc import Sequence
@@ -20,6 +21,7 @@ from f05_texts import (
     empty_text,
     lines_text,
     not_a_text,
+    unknown_key,
 )
 from f07_texts import MISSING_BRACKET, PORK, Prob, p_line
 from f09_texts import E_MAPO
@@ -234,12 +236,21 @@ EDITOR_NOT_A_COMMAND: Msg = (
 )
 
 
+FIVE_KEYS = ["language", "meals", "servings", "dishes", "editor"]
+
+
 def unknown_key_of_five(key: str) -> Msg:
-    """Gives ``UNKNOWN_KEY`` for the settings, with the five keys of the top of the file."""
-    return (
-        f'Unknown key "{key}". The keys are language, meals, servings, dishes, and editor.',
-        f"未知键“{key}”。可用的键：language、meals、servings、dishes 和 editor。",
-    )
+    """Gives the two texts of an unknown-key problem for the settings.
+
+    With the key colour they are the plan's ``KEYS_5``.
+
+    The list of keys is a mark. ``assert_problems`` and ``assert_keys_text`` of ``f16_support``
+    replace the mark by a check of the list: ``and_list`` of one list of keys that starts with
+    ``FIVE_KEYS``, in this order, as F05-T10 checks its three keys. With the keys of F16 the
+    texts are ``Unknown key "colour". The keys are language, meals, servings, dishes, and
+    editor.`` and its Chinese text, and the check holds when a later feature adds a key.
+    """
+    return unknown_key(key)
 
 
 # ---------------------------------------------------------------- the help

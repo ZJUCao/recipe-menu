@@ -44,6 +44,7 @@ from f14_support import (
     week_line,
     with_dishes,
     with_meals,
+    without_w47,
 )
 from f14_texts import (
     SHOW_47_FILLED,
@@ -89,7 +90,11 @@ def _check_stops(home: Path, example: DataFolder) -> None:
 
 
 def _check_new_lines_and_tables(home: Path, example: DataFolder) -> None:
-    """The run of the example for a file that leaves out a meal and six days."""
+    """The run of the example for a file that leaves out a meal and six days.
+
+    The example is without 2026-W47 from here on, so that no week before 2026-W48 has a menu.
+    """
+    without_w47(example.root)
     week48 = example.menu_file(WEEK_48)
     write(week48, 'week = "2026-W48"\n\n[monday]\ndinner = []  # leftovers\n')
     a, b, c, d, e, f, g = picks(3, EXAMPLE_IDS, 7)
@@ -115,12 +120,17 @@ def _check_new_lines_and_tables(home: Path, example: DataFolder) -> None:
 
 
 def _check_refusal_and_dishes(home: Path, example: DataFolder) -> None:
-    """The runs of the example for a day in braces, and for dinners of 2 dishes."""
+    """The runs of the example for a day in braces, and for dinners of 2 dishes.
+
+    It deletes ``menus/2026-W48.toml`` and ``menus/2026-W49.toml`` of the example between runs.
+    """
     week49 = example.menu_file("2026-W49")
     inline = 'week = "2026-W49"\nmonday = { lunch = [], dinner = [] }\n'
     write(week49, inline)
     assert _run(home, example, *week_line("2026-W49")) == err(1, cannot("2026-W49"))
     assert week49.read_text(encoding="utf-8") == inline
+    example.menu_file(WEEK_48).unlink()
+    week49.unlink()
     settings = example.settings
     edit(settings, '["lunch", "dinner"]', '["dinner"]')
     append(settings, "dishes = { dinner = 2 }\n")
@@ -283,8 +293,8 @@ def _ran(  # noqa: PLR0917 - the inputs of one run, in the order of the test pla
     week: str = WEEK_48,
     random: Source | None = None,
 ) -> Ran:
-    """Makes a new example with the changes, runs ``menu suggest`` once, and gives the run."""
-    root = made(base, tmp_path, name, *changes)
+    """Makes an example without 2026-W47 with the changes, runs ``menu suggest``, gives the run."""
+    root = made(base, tmp_path, name, without_w47, *changes)
     file = root / "menus" / f"{week}.toml"
     before = stamp(file)
     used = FrontSource() if random is None else random

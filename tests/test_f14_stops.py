@@ -55,6 +55,7 @@ from f14_support import (
     suggest,
     traced,
     week_line,
+    without_w47,
 )
 from f14_texts import R3, cannot, cannot_zh, some, tags
 from recipe_menu.datafile import DataFolder
@@ -120,7 +121,10 @@ def test_f14_t13_an_error_stops_the_run_at_the_first_error_and_writes_no_file(
 def test_f14_t14_the_run_reads_each_file_once_in_the_order_of_the_design(
     example_folder: DataFolder, tmp_path: Path
 ) -> None:
-    """Four lines: the reads of a fill, of seven recipes, of a mistake, and of a failure."""
+    """Four lines: the reads of a fill, of seven recipes, of a mistake, and of a failure.
+
+    Lines 2 and 3 run in examples without 2026-W47, so that ``menu suggest`` reads no other menu.
+    """
     home = make_home(tmp_path)
     source = pristine(example_folder, tmp_path)
     first = made(source, tmp_path, "r1")
@@ -131,13 +135,13 @@ def test_f14_t14_the_run_reads_each_file_once_in_the_order_of_the_design(
     assert calls == wanted
     assert listings == LISTINGS
     two_weeks = (new_menu(WEEK_48, LUNCH_DINNER), new_menu("2026-W49", LUNCH_DINNER))
-    second = made(source, tmp_path, "r2", *two_weeks)
+    second = made(source, tmp_path, "r2", without_w47, *two_weeks)
     result, calls, listings = traced(home, second, [], *week_line(WEEK_48))
     assert result == out(some(WEEK_48, 7, 14, 0, "left"))
     week_48 = "menus/2026-W48.toml"
     wanted = [READ_SETTINGS, READ_CATALOG, *reads(week_48, week_48, *EXAMPLE_FILES)]
     assert calls == wanted + save_of(WEEK_48)
-    third = made(source, tmp_path, "r3", mapo_mistake, *two_weeks)
+    third = made(source, tmp_path, "r3", without_w47, mapo_mistake, *two_weeks)
     result, calls, _ = traced(home, third, [], *week_line(WEEK_48))
     assert result == stop(E_MAPO)
     assert calls == [READ_SETTINGS, READ_CATALOG, *reads(week_48, week_48, *EXAMPLE_FILES[:3])]

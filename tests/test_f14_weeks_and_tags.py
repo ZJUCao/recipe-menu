@@ -24,6 +24,7 @@ from f14_support import (
     w47_filled,
     week_line,
     with_meals,
+    without_w47,
 )
 from f14_texts import (
     no_tags_text,
@@ -108,8 +109,11 @@ def test_f14_t10_the_week_is_this_week_next_week_or_an_iso_week(
 
 
 def _check_tag_names(home: Path, source: DataFolder, tmp_path: Path) -> None:
-    """Input 1: a tag by either name, with white space at its ends, in a week of dinners."""
-    root = DataFolder(made(source, tmp_path, "t1", with_meals(Meal.DINNER)))
+    """Input 1: a tag by either name, with white space at its ends, in a week of dinners.
+
+    The example is without 2026-W47, so that ``menu suggest`` leaves out nothing.
+    """
+    root = DataFolder(made(source, tmp_path, "t1", without_w47, with_meals(Meal.DINNER)))
     expected = filled(
         WEEK_48, [Meal.DINNER], [["choy-sum"], ["tomato-egg"], ["tomato-egg-noodles"]]
     )
