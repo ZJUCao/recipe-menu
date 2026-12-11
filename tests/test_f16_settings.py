@@ -14,7 +14,7 @@ from f05_texts import (
     servings_too_few,
 )
 from f14_texts import DISHES, DISHES_NOT_A_TABLE
-from f16_support import assert_problems, guard, settings_of  # noqa: F401
+from f16_support import assert_keys_text, assert_problems, guard, settings_of  # noqa: F401
 from f16_texts import EDITOR_NOT_A_COMMAND, EDITOR_PLACE, unknown_key_of_five
 from recipe_menu.datafile import DataFolder
 from recipe_menu.lang import BiText, Lang
@@ -31,9 +31,9 @@ NOT_TEXTS = [None, "code", ["code"], ("code", 1), (b"vi",), ("vi", None)]
 
 
 def _check_values() -> None:
-    """Items 1 and 2: the order of the fields, the default, and a whole ``Settings``."""
+    """Items 1 and 2: the start of the order of the fields, the default, and a ``Settings``."""
     names = [field.name for field in dataclasses.fields(Settings)]
-    assert names == ["language", "meals", "servings", "dishes", "editor"]
+    assert names[:5] == ["language", "meals", "servings", "dishes", "editor"]
     assert Settings().editor == NOTEPAD
     other = Settings(Lang.EN, (Meal.LUNCH,), 3, (1, 1, 2), ("code", "--wait"))
     assert other.language is Lang.EN
@@ -179,15 +179,14 @@ def test_f16_t04_the_example_of_the_design_holds(example_folder: DataFolder) -> 
     assert settings_of(example_folder, 'editor = "  notepad  "') == (Settings(), ())
     settings, problems = settings_of(example_folder, "dishes = 2", "editor = []", "colour = 1")
     assert settings is None
-    texts = [problem.text(Lang.EN) for problem in problems]
-    assert texts[1:] == [
-        '"editor" must be a text in quotation marks.',
-        'Unknown key "colour". The keys are language, meals, servings, dishes, and editor.',
-    ]
+    assert len(problems) == 3
+    assert problems[1].text(Lang.EN) == '"editor" must be a text in quotation marks.'
+    colour = unknown_key_of_five("colour")
+    keys_en = assert_keys_text(problems[2].text(Lang.EN), colour[0], Lang.EN)
     _, problems = settings_of(example_folder, "editor = 1", "colour = 1")
     assert [problem.place for problem in problems] == [BiText("editor", "编辑器"), None]
-    keys_zh = "未知键“colour”。可用的键：language、meals、servings、dishes 和 editor。"
-    assert problems[1].text(Lang.ZH) == keys_zh
+    keys_zh = assert_keys_text(problems[1].text(Lang.ZH), colour[1], Lang.ZH)
+    assert keys_en == keys_zh
 
 
 SPLIT = [

@@ -23,6 +23,7 @@ from f14_support import (
     suggest,
     suggest_folder,
     week_line,
+    without_w47,
 )
 from f14_texts import outcome
 from recipe_menu.datafile import DataFolder
@@ -310,5 +311,5 @@ def test_f14_t33_random_weeks_keep_what_the_rules_keep_and_fill_what_they_fill(
         if number % 4 == 0:
             root = suggest_folder(base, tmp_path, f"week-{number}")
         else:
-            root = made(base, tmp_path, f"week-{number}")
+            root = made(base, tmp_path, f"week-{number}", without_w47)
         _one_folder(rng, home, root)

@@ -25,6 +25,7 @@ from f14_support import (
     seeded,
     stamp,
     w47_filled,
+    without_w47,
 )
 from f14_texts import HELP_14, HELP_14_ZH, first, some, some_zh
 from recipe_menu.app import Argument, Arguments, Command, Context, FolderUse, UsageError
@@ -75,7 +76,12 @@ def _help_lines(home: Path, *argv: str) -> list[str]:
 
 
 def _check_example_run(example: DataFolder) -> tuple[Path, bytes]:
-    """Runs the example of 2.1 up to its call that raises, and gives the file and its bytes."""
+    """Runs the example of 2.1 up to its call that raises, and gives the file and its bytes.
+
+    It deletes ``menus/2026-W47.toml`` of the example first, so that ``menu suggest`` leaves
+    out nothing.
+    """
+    without_w47(example.root)
     file = example.menu_file(WEEK_48)
     write(file, f'week = "{WEEK_48}"\n' + "".join(f"\n[{day.value}]\ndinner = []\n" for day in Day))
     out, err = io.StringIO(), io.StringIO()
@@ -182,7 +188,11 @@ def _context(
 
 
 def _check_dishes_of_a_meal(example: DataFolder) -> None:
-    """Input 1: the language of the context, the dishes of the settings, and the week of today."""
+    """Input 1: the language of the context, the dishes of the settings, and the week of today.
+
+    It deletes ``menus/2026-W47.toml`` of the example and writes an empty 2026-W48 first.
+    """
+    without_w47(example.root)
     new_menu(WEEK_48, [Meal.DINNER])(example.root)
     source = FrontSource()
     settings = Settings(Lang.EN, (Meal.DINNER,), 3, (1, 1, 2))
@@ -243,5 +253,5 @@ def test_f14_t02_run_takes_the_week_the_meals_and_the_dishes_from_its_context(
     _check_dishes_of_a_meal(example_folder)
     folder = DataFolder(made(source, tmp_path, "f"))
     used = _check_next_week_twice(folder)
-    _check_default_generator(DataFolder(made(source, tmp_path, "g")))
+    _check_default_generator(DataFolder(made(source, tmp_path, "g", without_w47)))
     _check_wrong_week_first(folder, used)

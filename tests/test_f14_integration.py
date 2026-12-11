@@ -35,6 +35,7 @@ from f14_support import (
     w47_filled,
     week_line,
     with_meals,
+    without_w47,
 )
 from f14_texts import first, some, some_zh, tags
 from recipe_menu.datafile import DataFolder
@@ -128,6 +129,7 @@ def test_f14_t31_v0_2_s15_a_fill_changes_only_the_menu_file_of_the_week(
     home = make_home(tmp_path)
     source = pristine(example_folder, tmp_path)
     root = copy_example(source, home / "recipe-menu")
+    without_w47(root)
     (root / "shopping").mkdir()
     new_menu(WEEK_48, LUNCH_DINNER)(root)
     cwd = tmp_path / "cwd"
@@ -143,10 +145,7 @@ def test_f14_t31_v0_2_s15_a_fill_changes_only_the_menu_file_of_the_week(
     assert after["recipe-menu/menus/2026-W48.toml"][0] == filled(
         WEEK_48, LUNCH_DINNER, one_each(EXAMPLE_IDS)
     )
-    assert sorted(path.name for path in (root / "menus").iterdir()) == [
-        "2026-W47.toml",
-        "2026-W48.toml",
-    ]
+    assert sorted(path.name for path in (root / "menus").iterdir()) == ["2026-W48.toml"]
     assert snapshot(cwd) == before[1]
     helped = call(home, ["--help"])
     lines = [
@@ -177,7 +176,8 @@ def test_f14_t32_python_dash_m_runs_menu_suggest_and_writes_utf8(
     shown = run_module(tmp_path, "menu", "suggest", "2026-W99", *IN_ZH, *data)
     assert shown == err(2, [not_a_week_zh("2026-W99")])
     assert run_module(tmp_path, "menu", "suggest", WEEK_48, *data) == err(1, [no_menu(WEEK_48)])
-    dinners = made(source, tmp_path, "f", with_meals(Meal.DINNER), new_menu(WEEK_48, [Meal.DINNER]))
+    changes = (without_w47, with_meals(Meal.DINNER), new_menu(WEEK_48, [Meal.DINNER]))
+    dinners = made(source, tmp_path, "f", *changes)
     shown = run_module(tmp_path, "menu", "suggest", WEEK_48, "--data", str(dinners))
     assert shown == out(first(WEEK_48, 7))
     table = tomllib.loads((dinners / "menus" / "2026-W48.toml").read_text(encoding="utf-8"))

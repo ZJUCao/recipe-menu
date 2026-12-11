@@ -2,12 +2,14 @@
 
 The module keeps every test away from a real editor with a guard, runs the command line and the
 command with a watched input, holds the files that the stand-ins copy, and the named changes of
-the data folders. Nothing here calls an interface of F16 when the module is imported, so the test
-files import against the mock and against a broken implementation. The stand-ins are in
-``f16_stand_in`` and the expected texts in ``f16_texts``.
+the data folders. It also checks the problems that the settings reader gives, with the list
+of keys of an unknown key checked by its start. Nothing here calls an interface of F16 when the
+module is imported, so the test files import against the mock and against a broken
+implementation. The stand-ins are in ``f16_stand_in`` and the expected texts in ``f16_texts``.
 """
 
 import io
+import re
 import sys
 from collections.abc import Callable, Sequence
 from datetime import date
@@ -19,15 +21,17 @@ import pytest
 
 from f03_support import put_bytes
 from f05_support import copy_example
-from f05_texts import Msg, Result
+from f05_texts import KEYS_MARK, Msg, Result
 from f07_changes import append, catalog_brace
 from f15_support import Watched
 from f16_stand_in import Action, StandIn, new_stand_in
+from f16_texts import FIVE_KEYS
 from recipe_menu.app import Context
 from recipe_menu.cli import main
 from recipe_menu.datafile import DataFolder, Problem, Severity
 from recipe_menu.lang import BiText, Lang
 from recipe_menu.settings import Settings, read_settings
+from recipe_menu.text import and_list
 
 type Change = Callable[[Path], None]
 
@@ -279,17 +283,41 @@ def settings_of(folder: DataFolder, *lines: str) -> tuple[Settings | None, tuple
     return read_settings(folder)
 
 
+def assert_keys_text(got: str, want: str, lang: Lang) -> list[str] | None:
+    """Checks a text against the expected one, whose mark ``KEYS_MARK`` may stand for a key list.
+
+    Without the mark the texts must be equal, and the result is None. With it, the text must have
+    the head and the tail of the expected one, and between them ``and_list`` of one list of keys
+    that starts with ``FIVE_KEYS``, in this order, and may go on with later keys. The result is
+    that list of keys, so that a caller can compare the English list with the Chinese one.
+    """
+    if KEYS_MARK not in want:
+        assert got == want, (got, want)
+        return None
+    head, tail = want.split(KEYS_MARK)
+    assert got.startswith(head) and got.endswith(tail), (got, want)
+    keys = got[len(head) : len(got) - len(tail)]
+    separator = r", (?:and )?" if lang is Lang.EN else r"、| 和 "
+    items = re.split(separator, keys)
+    assert items[: len(FIVE_KEYS)] == FIVE_KEYS, got
+    assert and_list(items).get(lang) == keys, got
+    return items
+
+
 def assert_problems(
     problems: Sequence[Problem], expected: Sequence[tuple[BiText | None, Msg]]
 ) -> None:
     """Checks the whole tuple of problems of ``read_settings``, in order.
 
     Each problem must be an error with the file ``settings.toml``, and its place and both texts
-    must be the expected ones.
+    must be the expected ones. A text with the mark ``KEYS_MARK`` has its list of keys checked
+    by ``assert_keys_text``, and the English list must equal the Chinese list.
     """
     assert len(problems) == len(expected), [problem.text(Lang.EN) for problem in problems]
     for index, (problem, (place, msg)) in enumerate(zip(problems, expected, strict=True)):
         assert problem.severity is Severity.ERROR, index
         assert str(problem.file) == "settings.toml", index
         assert problem.place == place, index
-        assert (problem.text(Lang.EN), problem.text(Lang.ZH)) == msg, index
+        keys_en = assert_keys_text(problem.text(Lang.EN), msg[0], Lang.EN)
+        keys_zh = assert_keys_text(problem.text(Lang.ZH), msg[1], Lang.ZH)
+        assert keys_en == keys_zh, (index, keys_en, keys_zh)

@@ -32,6 +32,7 @@ from f14_support import (
     week_line,
     with_dishes,
     with_meals,
+    without_w47,
 )
 from f14_texts import (
     R3,
@@ -65,6 +66,7 @@ def test_f14_t16_an_empty_line_gets_its_list_and_keeps_its_comment_and_its_shape
 ) -> None:
     """Text A: bare and quoted names, spaces and tabs, a day that the file leaves out."""
     home = make_home(tmp_path)
+    without_w47(example_folder.root)
     menu_as(WEEK_48, TEXT_A)(example_folder.root)
     result = suggest(home, example_folder, *week_line(WEEK_48))
     assert result == out(some(WEEK_48, 7, 14, 0, "left"))
@@ -82,8 +84,8 @@ def _t17_input(  # noqa: PLR0917 - the values of one input, in the order of the 
     expected_lines: list[str],
     expected_text: str,
 ) -> None:
-    """Makes a new example with the changes, runs the line, and checks the output and the file."""
-    root = DataFolder(made(source, tmp_path, name, *changes))
+    """Makes a new example without 2026-W47 with the changes, runs the line, and checks both."""
+    root = DataFolder(made(source, tmp_path, name, without_w47, *changes))
     assert suggest(home, root, *week_line(WEEK_48)) == out(expected_lines), name
     assert root.menu_file(WEEK_48).read_bytes() == expected_text.encode("utf-8"), name
 
@@ -104,7 +106,7 @@ def test_f14_t17_new_lines_and_new_tables_follow_the_rules_of_the_layout(
     changes = [DINNER, menu_as(WEEK_48, TEXT_D_LF)]
     _t17_input(home, source, tmp_path, "e", changes, lines, TEXT_D_AFTER)
     three = [DINNER, with_dishes("{ dinner = 3 }"), new_menu(WEEK_48, [Meal.DINNER])]
-    root = DataFolder(made(source, tmp_path, "f", *three))
+    root = DataFolder(made(source, tmp_path, "f", without_w47, *three))
     assert suggest(home, root, *week_line(WEEK_48)) == out(some(WEEK_48, 2, 7, 0, "few"))
     fills = [["choy-sum", "cola-wings", "mapo-tofu"], ["red-braised-pork", "rice", "tomato-egg"]]
     assert root.menu_file(WEEK_48).read_bytes() == filled(WEEK_48, [Meal.DINNER], fills)
@@ -202,6 +204,8 @@ def test_f14_t19_a_file_that_the_command_cannot_fill_is_refused_and_never_broken
     source = pristine(example_folder, tmp_path)
     _check_first_and_second(home, source, tmp_path)
     _check_new_text_refused(home, source, tmp_path)
-    root, before = _refused(source, tmp_path, "r7", [menu_as(W49, R3), empty_recipes], W49)
+    root, before = _refused(
+        source, tmp_path, "r7", [without_w47, menu_as(W49, R3), empty_recipes], W49
+    )
     assert suggest(home, root, *week_line(W49)) == out(some(W49, 0, 14, 0, "left"))
     _assert_kept(root, W49, before)

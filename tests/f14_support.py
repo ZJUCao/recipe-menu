@@ -2,11 +2,12 @@
 
 The module makes the generators that record each random choice a command asks for and fail the
 case on any other draw, runs the command line with a generator, makes the data folder with 40
-recipes, and builds the bytes of a filled menu file and the text of a week of dinners. It also
-holds the named changes of the test plan, the records of the calls that the fault harness sees,
-and the checks of a problem of a file and of the settings. Nothing here calls an interface of F14
-when the module is imported, so the test files import against the mock and against a broken
-implementation. The expected texts are in ``f14_texts``.
+recipes without a menu for 2026-W47, and builds the bytes of a filled menu file and the text of a
+week of dinners. It also holds the named changes of the test plan, such as the one that deletes
+the menu of 2026-W47 so that no week before a filled week has a menu, the records of the calls
+that the fault harness sees, and the checks of a problem of a file and of the settings. Nothing
+here calls an interface of F14 when the module is imported, so the test files import against the
+mock and against a broken implementation. The expected texts are in ``f14_texts``.
 """
 
 import io
@@ -67,7 +68,7 @@ WEEK_48 = "2026-W48"
 FILE_47 = "menus/2026-W47.toml"
 IN_ZH = ("--lang", "zh")
 AFTER_40 = [
-    AFTER[0].replace("7 recipes, and 1 week menu", "40 recipes, and 2 week menus"),
+    AFTER[0].replace("7 recipes, and 1 week menu", "40 recipes, and 1 week menu"),
     *AFTER[1:],
 ]
 
@@ -231,12 +232,15 @@ _KINDS = (
 def suggest_folder(example: DataFolder, tmp_path: Path, name: str) -> Path:
     """Makes a new example at ``tmp_path / name`` with 33 more recipes, and gives its path.
 
+    The example is made without ``menus/2026-W47.toml``; the caller writes any other menu.
+
     The recipes are ``quick-01`` to ``quick-13`` with the tag quick, ``spicy-01`` and
     ``spicy-02`` with the tag spicy, and ``home-01`` to ``home-18`` with the tag home-style.
     Each has one tag, 2 servings, a name in each language, one ingredient of the catalog, and a
     step in each language.
     """
     root = copy_example(example, tmp_path / name)
+    without_w47(root)
     for prefix, tag, count, zh, en in _KINDS:
         for number in range(1, count + 1):
             text = _NEW_RECIPE.format(zh=zh, en=en, tag=tag, number=number)
@@ -304,6 +308,11 @@ def with_meals(*meals: Meal) -> Change:
 
 
 DINNER = with_meals(Meal.DINNER)
+
+
+def without_w47(root: Path) -> None:
+    """Deletes ``menus/2026-W47.toml`` of the root; any other menu is the caller's to write."""
+    (root / "menus" / "2026-W47.toml").unlink()
 
 
 def with_dishes(table: str) -> Change:
