@@ -1,9 +1,9 @@
 ---
 troy-doc: "architecture"
 lang: "zh-CN"
-version: "10.0"
+version: "10.1"
 updated: "2026-12-10"
-status: "Troy 已于 2026-12-10 批准"
+status: "草稿。"
 mirror-of: "architecture.md"
 ---
 
@@ -18,11 +18,11 @@ mirror-of: "architecture.md"
 - **中文文字。** 数据文件是 UTF-8，带不带字节顺序标记都可以。不改任何 Windows 设置，中文在 Windows Terminal 里也能正确显示；在对齐的表格里，一个汉字占两列（[需求 7](requirements.zh-CN.md#7-非功能需求)，ADR-0004）。
 - **不用网络。** 工具从不使用网络（[需求 7](requirements.zh-CN.md#7-非功能需求)）。没有模块引用网络库，技术栈里也没有哪一部分在运行时需要网络。
 - **数据在代码之外。** 数据文件夹是 `~/recipe-menu`，或者 `--data`、`RECIPE_MENU_DATA` 指定的文件夹（[需求 3](requirements.zh-CN.md#3-用户如何使用)）。仓库里只有测试用的示例数据和 `init` 写出的文件。
-- **你的文件保持你写的样子。** `init` 和 `menu new` 只在文件不存在时创建文件。`shop` 只替换 `shopping/` 里它自己那一周的文件。v0.1 的其他命令不写任何文件（[需求 3](requirements.zh-CN.md#3-用户如何使用)）。
+- **你的文件保持你写的样子。** `init` 和 `menu new` 只在文件不存在时创建文件。`shop` 只替换 `shopping/` 里它那几周的文件：一周的清单，或者一组最多 8 个不同的周的清单（ADR-0017）。v0.1 的其他命令不写任何文件（[需求 3](requirements.zh-CN.md#3-用户如何使用)）。
 - **每条提示都有两种语言。** 所有提示、表头、单位名、星期名和餐名都有英文和中文，并跟随所选语言（[需求 3](requirements.zh-CN.md#3-用户如何使用) 和 [7](requirements.zh-CN.md#7-非功能需求)，ADR-0004）。
 - **每处错误的位置。** 关于数据文件的提示写出文件和文件里的位置：语法错误写行号，值错误写字段，比如“食材 3”或“周一晚餐”（[需求 3](requirements.zh-CN.md#3-用户如何使用)）。
 - **退出码。** 命令成功时退出码为 0，数据有错误或缺文件时为 1，命令行写错时为 2（[需求 3](requirements.zh-CN.md#3-用户如何使用)）。
-- **规模和速度。** 工具能处理 1,000 个菜谱、300 种目录食材和 52 个周菜单；在 Troy 的电脑上，`check`、`list`、`show`、`search`、`menu show` 和 `shop` 都在 1 秒内结束（PT01，[需求 7.1](requirements.zh-CN.md#71-性能指标)）。第 8 节限制每个命令读取的内容，ADR-0002 估算解析的开销。
+- **规模和速度。** 工具能处理 1,000 个菜谱、300 种目录食材和 52 个周菜单；在 Troy 的电脑上，`check`、`list`、`show`、`search`、`menu show` 和 `shop` 都在 1 秒内结束，两周的 `shop` 也是（PT01，[需求 7.1](requirements.zh-CN.md#71-性能指标)）。第 8 节限制每个命令读取的内容，ADR-0002 估算解析的开销。
 
 ## 2. 技术栈
 
@@ -53,15 +53,15 @@ mirror-of: "architecture.md"
 | catalog | `src/recipe_menu/catalog/**`。由 F03 构建。读取目录和常备清单，按任一语言的名称找到食材和标签，并报告其中的问题。 | `src/recipe_menu/catalog/__init__.py` | lang, units, text, datafile |
 | recipes | `src/recipe_menu/recipes/**`。由 F04 构建。列出菜谱 ID，读取菜谱文件，并报告其中的问题。 | `src/recipe_menu/recipes/__init__.py` | lang, units, text, datafile, catalog |
 | settings | `src/recipe_menu/settings/**`。由 F05 构建。读取设置文件：语言、几餐和默认份数。v0.2 里 F14 和 F16 加入各自的设置，v0.3 里 F17 加入最近几周的周数，menu suggest 避开这几周菜单里的菜谱。 | `src/recipe_menu/settings/__init__.py` | lang, text, datafile |
-| menus | `src/recipe_menu/menus/**`。由 F06 构建。ISO 周、本周和下周、两种语言的日期和星期名，以及读取周菜单文件并报告其中的问题。 | `src/recipe_menu/menus/__init__.py` | lang, text, datafile, settings, recipes |
-| shopping | `src/recipe_menu/shopping/**`。由 F12 构建。由一个周菜单、它的菜谱、目录和常备清单生成购物清单。不读任何文件。 | `src/recipe_menu/shopping/__init__.py` | lang, units, catalog, recipes, menus |
+| menus | `src/recipe_menu/menus/**`。由 F06 构建。ISO 周、本周和下周、两种语言的日期和星期名，以及读取周菜单文件并报告其中的问题。v0.3 里 F18 加入把一个或多个周的日期写成一段文字。 | `src/recipe_menu/menus/__init__.py` | lang, text, datafile, settings, recipes |
+| shopping | `src/recipe_menu/shopping/**`。由 F12 构建。由一个或多个周菜单、它们的菜谱、目录和常备清单生成一份购物清单。不读任何文件。v0.3 里 F18 加入几周合成的清单。 | `src/recipe_menu/shopping/__init__.py` | lang, units, catalog, recipes, menus |
 | app | `src/recipe_menu/app/**`。由 F05 构建。连接 cli 和各命令的值：上下文、命令描述、用法错误，以及显示数据文件中问题的那几行。 | `src/recipe_menu/app/__init__.py` | lang, text, datafile, settings |
 | check | `src/recipe_menu/commands/check/**`。由 F07 构建。check 命令。add 和 edit 复用它来检查单个菜谱。 | `src/recipe_menu/commands/check/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping |
 | init | `src/recipe_menu/commands/init/**`。由 F08 构建。init 命令和它写出的示例文件。 | `src/recipe_menu/commands/init/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping, check |
 | browse | `src/recipe_menu/commands/browse/**`。由 F09 构建。list 和 show 命令。 | `src/recipe_menu/commands/browse/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping |
 | search | `src/recipe_menu/commands/search/**`。由 F10 构建。search 命令。 | `src/recipe_menu/commands/search/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping, browse |
 | menu | `src/recipe_menu/commands/menu/**`。由 F11 构建。menu new 和 menu show 命令。 | `src/recipe_menu/commands/menu/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping |
-| shop | `src/recipe_menu/commands/shop/**`。由 F13 构建。shop 命令：终端里的清单和 Markdown 勾选清单。 | `src/recipe_menu/commands/shop/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping |
+| shop | `src/recipe_menu/commands/shop/**`。由 F13 构建。shop 命令：终端里的清单和 Markdown 勾选清单。v0.3 里 F18 加入几周合成的一份清单，最多 8 个不同的周。 | `src/recipe_menu/commands/shop/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping |
 | suggest | `src/recipe_menu/commands/suggest/**`。由 F14 在 v0.2 构建。menu suggest 命令。 | `src/recipe_menu/commands/suggest/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping, menu |
 | add | `src/recipe_menu/commands/add/**`。由 F15 在 v0.2 构建。add 命令。 | `src/recipe_menu/commands/add/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping, check |
 | edit | `src/recipe_menu/commands/edit/**`。由 F16 在 v0.2 构建。edit 命令。 | `src/recipe_menu/commands/edit/__init__.py` | app, lang, units, text, datafile, catalog, recipes, settings, menus, shopping, check |
@@ -149,9 +149,9 @@ flowchart TD
 | `pantry.toml` | `pantry`，一个食材名称的列表。 | catalog | init |
 | `recipes/<id>.toml` | `name`、`servings`、`tags`、`ingredients` 和 `steps`。 | recipes | init 写出 `tomato-egg.toml`。v0.2 里 add 写出新菜谱。 |
 | `menus/<week>.toml` | `week`，然后每天一个表，每餐一个菜的列表。 | menus | menu new 写出空的一周。v0.2 里 menu suggest 填充空的餐。 |
-| `shopping/<week>.md` | 一周的 Markdown 勾选清单。 | 没有模块读取 | shop |
+| `shopping/<weeks>.md` | 一周的 Markdown 勾选清单，或者 `shop` 合成一份清单的一组周的 Markdown 勾选清单，最多 8 个不同的周。v0.3 里 F18 加入几周的清单。 | 没有模块读取 | shop |
 
-`<id>` 是菜谱 ID，`<week>` 是 `2026-W47` 这样的 ISO 周。
+`<id>` 是菜谱 ID，`<week>` 是 `2026-W47` 这样的 ISO 周。`<weeks>` 是 1 到 8 个不同的 ISO 周，按时间顺序用 `+` 连起来，比如 `2026-W47+2026-W48`。所以一周的清单仍然是原来的文件，比如 `shopping/2026-W47.md`（ADR-0017）。
 
 ### 5.2 值
 
@@ -176,7 +176,7 @@ flowchart TD
 | `IsoWeek` | menus | `year: int` 和 `week: int`。 | 写作 `2026-W47`。能给出它的七个日期。`this` 和 `next` 由调用方传入的今天日期算出。 |
 | `Dish` | menus | `recipe_id: str` 和 `servings: int`。 | 文件没写份数时，读取函数填入设置里的份数，所以后面的模块不需要为一道菜去读设置。 |
 | `WeekMenu` | menus | `week: IsoWeek`，以及周一到周日每天每餐的菜。 | 只包含设置里列出的几餐。 |
-| `ShoppingList` | shopping | 这一周、餐数和菜数、按目录顺序分类分组的各行，以及菜单用到的常备食材。 | |
+| `ShoppingList` | shopping | 按时间顺序的这些周（其中第一周作为这一周）、所有这些周的餐数和菜数、按目录顺序分类分组的各行，以及这些菜单用到的常备食材。 | v0.3 里 F18 加入这些周。一周的清单只有这一周。`shop` 最多为 8 个不同的周生成清单，这个值本身不限制周数。 |
 | `ShoppingLine` | shopping | `ingredient: Ingredient` 和 `amounts: tuple[Quantity, ...]`，每种不能互相相加的量一个：克、毫升，以及每个计数单位。 | `amounts` 为空表示“适量”。 |
 | `Context` | app | 选定的 `Lang`、`DataFolder`、文件夹里的设置（读不到设置时为默认值）、输出流和错误流，以及今天的日期。 | 由 `cli` 构造并传给命令。v0.2 里 F15 加入输入流，F14 加入随机数生成器。 |
 | `Command` | app | 它的命令词，比如 `menu show`；`Message` 形式的帮助行；它的参数和选项；以及运行它并返回退出码的函数。 | 每个命令模块定义自己的命令。 |
@@ -186,7 +186,7 @@ flowchart TD
 
 - 一个 `Recipe` 引用 `Catalog` 里的 `Ingredient` 和 `Tag` 值。`Pantry` 引用 `Ingredient` 值。
 - 一个 `WeekMenu` 只用 ID 引用菜谱。命令自己读取它需要的菜谱。
-- 一个 `ShoppingList` 来自一个 `WeekMenu`、它各道菜的菜谱、`Catalog` 和 `Pantry`。
+- 一个 `ShoppingList` 来自一个或多个不同周的 `WeekMenu`、它们各道菜的菜谱、`Catalog` 和 `Pantry`。`shop` 最多用 8 周的菜单生成它。
 - 一个 `Problem` 用相对于 `DataFolder` 根文件夹的路径指向它的文件。
 
 ## 6. 错误处理
@@ -206,7 +206,7 @@ flowchart TD
 - 警告（比如缺一种语言）从不改变退出码。
 - `except` 子句写明它捕获的异常，而且只写在把异常变成 `Problem`、结果或 `UsageError` 的地方。没有代码捕获 `Exception`，也没有代码使用不带异常名的 `except`。
 - 解析器的英文原文从不单独出现在用户面前。`datafile` 把它认识的原因变成提示，其他原因则显示一条通用提示和行号。
-- 问题里的文件路径相对于数据文件夹，使用系统的分隔符，比如 Windows 上的 `recipes\mapo-tofu.toml`。其他提示用完整路径写出文件或文件夹。`init` 的失败是第一条规则的例外，因为它的数据文件夹是你刚刚要它创建的，而不是你每天在用的那个（ADR-0009）。失败的第一行用完整路径 `str(context.folder.root / problem.file)` 写出 `init` 没能创建的文件夹或文件。在数据文件夹本身或它上面的文件夹处失败时，问题的文件是 `Path(".")`，所以这一行写出数据文件夹。`Problem` 仍然保存相对于数据文件夹的文件（5.2）。F11 的 `menu new` 失败时，第一行用完整路径写出它没能写入的文件，或者它没能列出的文件夹 `menus\`（ADR-0010）。F13 的 `shop` 也可以用完整路径写出它没能写入的文件。F14 的 `menu suggest` 里告诉你怎样换掉一道菜的那一行是第二条规则的例外：它像问题那样，用相对于数据文件夹的路径写出这一周的菜单文件，比如 `menus\2026-W48.toml`（ADR-0011）。F16 的 `edit` 告诉你用哪个编辑器打开了菜谱的第一行，也是第二条规则的例外：它像问题那样，用相对于数据文件夹的路径写出菜谱文件，比如 `recipes\mapo-tofu.toml`（ADR-0012）。编辑器拿到的是文件的完整路径。
+- 问题里的文件路径相对于数据文件夹，使用系统的分隔符，比如 Windows 上的 `recipes\mapo-tofu.toml`。其他提示用完整路径写出文件或文件夹。`init` 的失败是第一条规则的例外，因为它的数据文件夹是你刚刚要它创建的，而不是你每天在用的那个（ADR-0009）。失败的第一行用完整路径 `str(context.folder.root / problem.file)` 写出 `init` 没能创建的文件夹或文件。在数据文件夹本身或它上面的文件夹处失败时，问题的文件是 `Path(".")`，所以这一行写出数据文件夹。`Problem` 仍然保存相对于数据文件夹的文件（5.2）。F11 的 `menu new` 失败时，第一行用完整路径写出它没能写入的文件，或者它没能列出的文件夹 `menus\`（ADR-0010）。`shop` 也可以用完整路径写出它没能写入的文件，也就是它那几周的清单文件（ADR-0009，ADR-0017）。F14 的 `menu suggest` 里告诉你怎样换掉一道菜的那一行是第二条规则的例外：它像问题那样，用相对于数据文件夹的路径写出这一周的菜单文件，比如 `menus\2026-W48.toml`（ADR-0011）。F16 的 `edit` 告诉你用哪个编辑器打开了菜谱的第一行，也是第二条规则的例外：它像问题那样，用相对于数据文件夹的路径写出菜谱文件，比如 `recipes\mapo-tofu.toml`（ADR-0012）。编辑器拿到的是文件的完整路径。
 - 命令的输出写到 stdout。以退出码 1 或 2 结束命令的提示写到 stderr。`check` 的报告就是它的输出，所以无论退出码是什么都写到 stdout。
 - `datafile` 以独占模式创建新文件，所以 `init` 和 `menu new` 会拒绝，而不会覆盖。要替换的文件（比如一周的购物清单）先写到同一文件夹里的临时文件，再移过去替换旧文件。
 
@@ -232,7 +232,7 @@ flowchart TD
 - **程序（Lint）。** 只有 `edit` 启动程序，而且只启动设置里写的编辑器（ADR-0013）。它用 `shutil.which` 找到程序，用不经 shell 的 `subprocess.Popen` 启动它，并每半秒一次地等它结束，这样在 Windows 上按 Ctrl+C 也能打断等待。程序的 `os.path.dirname` 不为空时，它带文件夹部分：在每个系统上是 `tools/ed` 和 `./ed`，在 Windows 上还有 `C:\Tools\ed.exe` 和 `.\ed`。`edit` 用 `shutil.which(program)` 在这个路径上查找这样的程序，相对路径从当前文件夹算起。对于不带文件夹部分的程序，它只在 `PATH` 里写成完整路径的文件夹中查找，即 `Path.is_absolute` 为真的文件夹，按 `PATH` 的顺序。对其中每个文件夹，它调用 `shutil.which(str(Path(folder, program)))`，第一个不是 `None` 的结果就是编辑器。它跳过 `PATH` 里的其他条目，比如 `.`、`bin`、空条目，以及 Windows 上的 `C:tools` 和 `\tools`；`PATH` 没有设置时，也没有文件夹可找。所以 `edit` 从不把不带文件夹部分的名字交给 `shutil.which`，否则在 Windows 上它会先在当前文件夹里找。对于不带文件夹部分的程序，`edit` 从不在当前文件夹里找，在每个系统上都是这样，不管 `NoDefaultCurrentDirectoryInExePath` 怎么设（ADR-0015）。在 Windows 上，它在调用 `Popen` 之前把 `SEM_FAILCRITICALERRORS` 加到自己线程的错误模式里，`Popen` 一返回或一抛出异常就把原来的模式改回去，这样 Windows 不会为它运行不了的文件弹出模态对话框（ADR-0014）。`edit` 从进程的环境里读取 `PATH`，在 Windows 上 `shutil.which` 也从那里读取 `PATHEXT`，而不是从 `Context` 里读取。编辑器拿到进程的环境、当前文件夹和控制台。所以 `main(environ={})` 不能让 `edit` 避开进程的 `PATH`，相对的文件夹部分也从进程的当前文件夹算起，`edit` 的测试要自己设置这两样（第 10 节）。`edit` 只在启动编辑器的函数里引用 `subprocess`、`shutil` 和 `ctypes`，所以其他命令不会加载它们。它用 `getattr(ctypes, "WinDLL", None)` 读取 `ctypes.WinDLL`；除了 Windows，在其他系统上这都给出 `None`，这时它不修改任何模式。它只调用 `kernel32` 的 `GetThreadErrorMode` 和 `SetThreadErrorMode`，从不调用修改整个进程模式的 `SetErrorMode`。程序继承的是启动它的进程的模式，而不是线程的模式，所以编辑器什么也不继承。其他模块都不引用 `ctypes`。其他模块都不启动程序，也不调用 `shutil.which`、`subprocess`、`os.system`、`os.startfile`、`os.popen`，或者 `os.exec` 和 `os.spawn` 系列函数。编辑器是你自己选的程序，不属于这个工具，所以第 1 节的“不用网络”保持不变。
 - **输出。** 没有代码调用 `print()`，也没有代码直接写 `sys.stdout` 或 `sys.stderr`。输出写到 `Context` 里的流。ruff 的 `T20` 规则已经检查 `print()`。
 - **不用网络（Lint）。** 没有模块引用网络模块，比如 `socket`、`http`、`urllib.request`、`ftplib` 或 `smtplib`。
-- **只读需要的内容。** 命令只读它需要的文件。`show`、`menu show` 和 `shop` 解析设置、目录、需要时的常备清单、菜单，以及它们点名的菜谱。`list`、`search` 和 `check` 解析所有菜谱。`recipes` 从 `recipes/` 里的文件名列出菜谱 ID，不解析文件。
+- **只读需要的内容。** 命令只读它需要的文件。`show`、`menu show` 和 `shop` 解析设置、目录、需要时的常备清单、菜单（`shop` 是它那几周的菜单，最多 8 周），以及它们点名的菜谱。几周的菜单都点名的菜谱，`shop` 只解析一次。`list`、`search` 和 `check` 解析所有菜谱。`recipes` 从 `recipes/` 里的文件名列出菜谱 ID，不解析文件。
 - **状态。** 模块不在模块级别保存可变状态，引入模块时除了定义名称之外什么也不做。
 - **异常。** `except` 子句写明它捕获的异常（第 6 节）。
 
@@ -255,7 +255,7 @@ flowchart TD
 - 测试如何标注功能编号和 bug 编号（R10）：每个测试自己的名称以小写的用例编号或 bug 编号开头，比如 `test_f04_t07_unknown_ingredient` 或 `test_b12_empty_menu`。troy-check 从 pytest 的 JUnit 报告里读取名称，并根据 `main` 的历史判断哪些失败是预期的。所以测试不会因为功能还没做完而带上 `xfail` 或 `skip` 标记。
 - 改动代码的覆盖率如何统计（R11）：coverage.py 用 `coverage run -m pytest` 统计 `src` 里的行和分支，再用 `coverage xml` 写出 `reports/coverage.xml`。troy-check 把这份报告和 PR 改动的行做比较。
 - 示例数据：`tests/data/example/` 存放 `docs/prototypes/example-data.md` 里完整的示例数据文件夹，包括全部七个菜谱和 `2026-W47` 的菜单。一个 fixture 把它复制到 `tmp_path`，所以没有测试会改动仓库或碰到 `~/recipe-menu`。
-- 在测试进程里运行：测试用命令的参数、数据文件夹、一个固定的日期和字符串流调用 `recipe_menu.cli.main`，然后检查退出码和文字。原型里的日期是 2026 年 11 月 10 日，星期二。
+- 在测试进程里运行：测试用命令的参数、数据文件夹、一个固定的日期和字符串流调用 `recipe_menu.cli.main`，然后检查退出码和文字。原型里的日期是 2026 年 11 月 10 日，星期二。F18 的原型在 2026-W47 那一周运行，所以 `this` 是 2026-W47，`next` 是 2026-W48；F18 设计用的是 2026 年 11 月 17 日，星期二。
 - 命令启动的程序：`tests/` 和 `version-tests/` 里的测试都不启动真正的编辑器，也都不需要控制台。运行 `edit` 的测试自己设置 `edit` 搜索的 `PATH`，因为 `main(environ={})` 不能让 `edit` 避开进程的 `PATH`，相对的文件夹部分也从进程的当前文件夹算起（第 8 节）。它只让 `edit` 找到一个替身编辑器，即一个不开窗口的脚本，由设置写出，或者由测试放到这个 `PATH` 上。在 `tests/` 里，运行 `edit` 的测试都在一个守卫下运行：它通过 `monkeypatch` 把 `PATH` 和当前文件夹都设成空文件夹。所以忘了写键 `editor` 的测试，在有记事本的 Windows 上也找不到编辑器，相对的文件夹部分也从一个空文件夹算起，而不是从仓库算起。F16 测试计划给出替身和守卫。查找编辑器的测试在当前文件夹里放一个和编辑器同名的替身，检查对于不带文件夹部分的程序，`edit` 从不运行它：一次删掉 `NoDefaultCurrentDirectoryInExePath`，一次让 `PATH` 带一个相对条目；相对条目在 Linux 上也会找到当前文件夹，所以 CI 会运行这个检查（ADR-0015）。只有 Troy 在自己电脑上手动运行的场景才启动真正的编辑器，比如记事本。`edit` 在 Windows 上设置的错误模式（第 8 节，ADR-0014）由一个测试检查：它通过 `monkeypatch` 把 `ctypes.WinDLL` 换成一个替身，替身的 `kernel32` 保存一个模式，所以这个测试在 Linux 上和 CI 里都能运行。只有在 Windows 上手动检查，才能看出对话框确实不再弹出，因为让对话框弹出来的测试会一直等人点击。
 - 两个系统：CI 在 Linux 上由语言包的作业运行测试，在 Windows 上由项目的作业 `windows-code` 运行测试（第 2 节，ADR-0016）。每个测试在两个系统上都能通过，预期的路径由 `pathlib` 构造。只能在一个系统上运行的测试带 `@pytest.mark.only_on("linux")` 或 `@pytest.mark.only_on("win32")`，并在测试计划里写明原因。`tests/conftest.py` 里的两个钩子注册并应用这个标记。在另一个系统上，pytest 不选中这个测试，所以它既不运行，也不出现在那个作业的 JUnit 报告里。它是不选中，而不是跳过，所以 R10 在每个作业里都成立：每份报告只含必须在该系统上通过的测试，测试所属系统的作业运行它。没有测试按系统带 `skipif`。标记的值不是 `linux` 或 `win32` 时，运行会停下，所以写错的值藏不住测试。每个作业的 troy-check 只读自己作业的报告。所以只能在 Windows 上运行的测试不能是一个 bug 唯一的复现测试，否则 Linux 作业在检查 R09 时找不到这个 bug 的测试。
 - 控制台：CI 的作业，无论在 Linux 还是 Windows 上，都不在 Windows Terminal 里显示输出。所以版本测试计划请 Troy 在 Windows Terminal 里，用 Windows PowerShell 5.1 和 PowerShell 7 检查中文输出。
@@ -263,7 +263,7 @@ flowchart TD
 
 ## 11. 决策记录
 
-Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。ADR-0014 针对 bug #132，Troy 批准列出它的架构、同时批准 F16 设计 1.1 版的 F 点时，它即被接受。ADR-0015 针对 bug #145，Troy 批准列出它的架构、同时批准 F16 设计为这个 bug 做的修改时，它即被接受。ADR-0016 针对 Troy 于 2026-11-29 批准的项目规则 P02，Troy 批准列出它的架构时，它即被接受。每份记录的状态见表中它的一行。
+Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026-11-12 在 F05 设计里接受了 ADR-0008；于 2026-11-13 在 F08 设计里接受了 ADR-0009；于 2026-11-14 在 F11 设计里接受了 ADR-0010；于 2026-11-17 在 F14 设计里接受了 ADR-0011；又于 2026-11-21 在 F16 设计里接受了 ADR-0012 和 ADR-0013。ADR-0014 针对 bug #132，Troy 批准列出它的架构、同时批准 F16 设计 1.1 版的 F 点时，它即被接受。ADR-0015 针对 bug #145，Troy 批准列出它的架构、同时批准 F16 设计为这个 bug 做的修改时，它即被接受。ADR-0016 针对 Troy 于 2026-11-29 批准的项目规则 P02，Troy 批准列出它的架构时，它即被接受。ADR-0017 针对 F18，Troy 批准列出它的架构时，它即被接受；这一版架构记下 Troy 于 2026-12-10 批准的 F18 设计里的 E 点。每份记录的状态见表中它的一行。
 
 | ADR | 标题 | 状态 |
 | --- | --- | --- |
@@ -283,6 +283,7 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | ADR-0014 | edit 启动编辑器期间设置自己线程的错误模式 | 已接受 |
 | ADR-0015 | edit 只在 PATH 里写成完整路径的文件夹中查找不带文件夹部分的编辑器 | 已接受 |
 | ADR-0016 | CI 也在 Windows 上运行代码检查，放在项目自己的工作流里 | 已接受 |
+| ADR-0017 | shop 为一个或多个周生成一份清单和一个文件 | 提议中 |
 
 ## 12. 修改记录
 
@@ -309,3 +310,4 @@ Troy 于 2026-11-10 批准本文档，接受了 ADR-0001 到 ADR-0007；于 2026
 | 9.0 | 2026-11-29 | Troy 批准。 |
 | 9.1 | 2026-12-10 | 记下 F17 设计 1.0 版里的设置 `recent_weeks`；Troy 于 2026-12-10 批准了这一版，选定 A 点和 B 点的做法 1，以及 F 点的提议。第 3 节的 `settings` 一行：v0.3 里 F17 加入最近几周的周数，menu suggest 避开这几周菜单里的菜谱。第 5.1 节：第一句写明 `settings.toml` 还可以有可选的键 `dishes`、`editor` 和 `recent_weeks`，`docs/prototypes/example-data.md` 里没有写它们。`settings.toml` 一行写上 `recent_weeks`，它是 0 到 52 之间的整数，没有这个键时是 2，并写明 `init` 不写这三个键（B 点）。第 5.2 节的 `Settings` 一行：F17 加入字段 `recent_weeks`。没有新的 ADR：这个键像 `dishes` 和 `editor` 一样只是加一项设置，不改变任何模块、依赖方向或规则，F17 设计已经记下了这个选择（选择 4，A、B 和 F 点）。其他规则都保持 Troy 批准时的样子。 |
 | 10.0 | 2026-12-10 | Troy 批准。 |
+| 10.1 | 2026-12-10 | 记下 F18 设计 1.0 版的 E 点，Troy 于 2026-12-10 批准了这一版，采用 A 到 E 每一点的推荐；还记下需求 5.0 里最多 8 个不同的周这个限制，Troy 于 2026-12-10 批准了它（ADR-0017，提议中）。第 1 节：`shop` 只替换它那几周的文件，也就是一周，或者一组最多 8 周；两周的 `shop` 也在 1 秒内结束（PT01）。第 3 节：`menus`、`shopping` 和 `shop` 三行写明 F18 在 v0.3 加入的内容，`shopping` 由一个或多个周菜单生成一份清单，`shop` 为最多 8 个不同的周生成一份清单。第 5.1 节：`shopping/<weeks>.md` 一行，即一周或者一组最多 8 周的勾选清单；表格下的说明写明 `<weeks>` 是 1 到 8 个不同的周，按时间顺序用 `+` 连起来，所以一周仍然是原来的文件。第 5.2 节的 `ShoppingList` 一行：按时间顺序的这些周，其中第一周作为这一周，餐数、菜数、各行和常备食材都覆盖所有这些周。`shop` 最多为 8 周生成清单，这个值本身不限制周数。第 5.3 节：一个 `ShoppingList` 来自一个或多个不同周的 `WeekMenu`。第 6 节：原来写 F13 的 `shop` 的那句话改为写 `shop`，它可以用完整路径写出它没能写入的文件，也就是它那几周的清单文件。这放宽了 ADR-0009 和 ADR-0010 的那个情况，这两份记录仍是已接受。第 8 节的“只读需要的内容”：`shop` 解析它那几周的菜单，最多 8 周，几周都点名的菜谱只解析一次。第 10 节：F18 的原型在 2026-W47 那一周运行。第 11 节把 ADR-0017 列为提议中。没有改变任何模块、依赖方向、值的类型或其他规则。 |
