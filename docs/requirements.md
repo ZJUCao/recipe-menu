@@ -1,8 +1,8 @@
 ---
 troy-doc: "requirements"
 lang: "en"
-version: "5.0"
-updated: "2026-12-10"
+version: "5.1"
+updated: "2026-12-12"
 status: "Approved by Troy on 2026-12-10"
 mirror: "requirements.zh-CN.md"
 ---
@@ -134,7 +134,7 @@ Each prototype is a PowerShell session in Windows Terminal that runs the same co
 | F14 | Suggest a week menu | F05 | F06, F11 | v0.2 | Ran for real on Troy's PC |
 | F15 | Add a recipe | F05 | F03, F04, F07 | v0.2 | Passes tests on main |
 | F16 | Edit a recipe | F05 | F07 | v0.2 | Passes tests on main |
-| F17 | Suggest without recent dishes | F05, F14 | F06 | v0.3 | Not started |
+| F17 | Suggest without recent dishes | F05, F14 | F06 | v0.3 | Ran for real on Troy's PC |
 | F18 | Shop for several weeks | F05, F12, F13 | None | v0.3 | Needs rework (at most 8 weeks in one list) |
 
 Every command depends hard on F05, because F05 provides the `recipe-menu` command that runs it. F17 and F18 change accepted features, so each depends hard on them: F17 on F14, and F18 on F12 and F13. The other dependencies are soft: the feature can be built against the other feature's mock. F17 and F18 do not depend on each other.
@@ -314,3 +314,4 @@ Topological order: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F
 | 4.0 | 2026-12-09 | Approved by Troy. |
 | 4.1 | 2026-12-10 | F18 covers at most 8 different weeks in one list, and more is a usage error with exit code 2, as Troy decided in the F18 design on 2026-12-10 (point C, Q20). The `shopping/` row of section 3 names the checklist of a set of weeks. F18 needs rework for the limit. |
 | 5.0 | 2026-12-10 | Approved by Troy. |
+| 5.1 | 2026-12-12 | F17 ran for real on Troy's PC: all 5 commands of its prototype matched. |
