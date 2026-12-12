@@ -19,7 +19,11 @@ copy = [
 ]
 mkdir = ['<home>\recipe-menu\shopping']
 
+# F17 counts the menus of the 2 weeks before the week, and the example's `menus\2026-W47.toml` is one
+# of them for 2026-W48 and 2026-W49. The F14 prototype's data folder has no menus, so each section
+# that starts from the data folder deletes it (follow-up #168.5).
 [sections."Fill an empty week"]
+delete = ['<home>\recipe-menu\menus\2026-W47.toml']
 
 # "Troy empties Wednesday dinner in the file and runs `suggest` again. The other 13 meals stay as
 # they are." The first fill draws its recipes at random, so the file is written as such a week: 13
@@ -65,3 +69,4 @@ dinner = ["quick-12"]
 # `menu new` makes it.
 [sections."Not enough recipes"]
 start = { copy = [{ from = "tests/data/example", to = '<home>\recipe-menu' }, { from = "docs/prototypes/data/suggest", to = '<home>\recipe-menu' }], mkdir = ['<home>\recipe-menu\shopping'], setup = ["recipe-menu menu new 2026-W49"] }
+delete = ['<home>\recipe-menu\menus\2026-W47.toml']

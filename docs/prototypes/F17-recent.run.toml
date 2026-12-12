@@ -1,0 +1,163 @@
+# Run file of F17-recent.md: how the real run sets up each section.
+# The prototype: "The data folder holds the 40 recipes of the F14 prototype, with the example data's
+# `menus\2026-W47.toml`. The settings give each meal 1 dish, and they give no number of weeks." The
+# example data holds 7 recipes, its menu of 2026-W47, and settings with lunch and dinner and no
+# `dishes` or `recent_weeks`; `docs/prototypes/data/suggest` adds the other 33 recipes of the F14
+# prototype, as in `F14-suggest.run.toml`.
+
+[paths]
+'C:\Users\Troy' = '<home>'
+
+[environment]
+unset = ["RECIPE_MENU_DATA"]
+
+[start]
+copy = [
+  { from = "tests/data/example", to = '<home>\recipe-menu' },
+  { from = "docs/prototypes/data/suggest", to = '<home>\recipe-menu' },
+]
+mkdir = ['<home>\recipe-menu\shopping']
+
+# "The menus of 2026-W48 and 2026-W49 each hold 14 dishes, one in each meal, 28 different recipes
+# in all." They are written as such menus: home-01 to home-14 in 2026-W48, and home-15 to home-18
+# and quick-01 to quick-10 in 2026-W49. The section starts again from the data folder, so that
+# 2026-W48 holds these 14 recipes and not the ones the section before drew at random.
+[sections."Too few other recipes"]
+start = { copy = [{ from = "tests/data/example", to = '<home>\recipe-menu' }, { from = "docs/prototypes/data/suggest", to = '<home>\recipe-menu' }], mkdir = ['<home>\recipe-menu\shopping'] }
+write = [
+  { file = '<home>\recipe-menu\menus\2026-W48.toml', text = '''
+# 2026-W48: 23 to 29 November 2026
+week = "2026-W48"
+
+[monday]
+lunch = ["home-01"]
+dinner = ["home-02"]
+
+[tuesday]
+lunch = ["home-03"]
+dinner = ["home-04"]
+
+[wednesday]
+lunch = ["home-05"]
+dinner = ["home-06"]
+
+[thursday]
+lunch = ["home-07"]
+dinner = ["home-08"]
+
+[friday]
+lunch = ["home-09"]
+dinner = ["home-10"]
+
+[saturday]
+lunch = ["home-11"]
+dinner = ["home-12"]
+
+[sunday]
+lunch = ["home-13"]
+dinner = ["home-14"]
+''' },
+  { file = '<home>\recipe-menu\menus\2026-W49.toml', text = '''
+# 2026-W49: 30 November to 6 December 2026
+week = "2026-W49"
+
+[monday]
+lunch = ["home-15"]
+dinner = ["home-16"]
+
+[tuesday]
+lunch = ["home-17"]
+dinner = ["home-18"]
+
+[wednesday]
+lunch = ["quick-01"]
+dinner = ["quick-02"]
+
+[thursday]
+lunch = ["quick-03"]
+dinner = ["quick-04"]
+
+[friday]
+lunch = ["quick-05"]
+dinner = ["quick-06"]
+
+[saturday]
+lunch = ["quick-07"]
+dinner = ["quick-08"]
+
+[sunday]
+lunch = ["quick-09"]
+dinner = ["quick-10"]
+''' },
+]
+
+# "The same data folder, with the menu of 2026-W50 empty again": the same two menus, and the
+# menu of 2026-W50 as `menu new` makes it.
+[sections."Too few other recipes, in Chinese"]
+start = { copy = [{ from = "tests/data/example", to = '<home>\recipe-menu' }, { from = "docs/prototypes/data/suggest", to = '<home>\recipe-menu' }], mkdir = ['<home>\recipe-menu\shopping'], setup = ["recipe-menu menu new 2026-W50"] }
+write = [
+  { file = '<home>\recipe-menu\menus\2026-W48.toml', text = '''
+# 2026-W48: 23 to 29 November 2026
+week = "2026-W48"
+
+[monday]
+lunch = ["home-01"]
+dinner = ["home-02"]
+
+[tuesday]
+lunch = ["home-03"]
+dinner = ["home-04"]
+
+[wednesday]
+lunch = ["home-05"]
+dinner = ["home-06"]
+
+[thursday]
+lunch = ["home-07"]
+dinner = ["home-08"]
+
+[friday]
+lunch = ["home-09"]
+dinner = ["home-10"]
+
+[saturday]
+lunch = ["home-11"]
+dinner = ["home-12"]
+
+[sunday]
+lunch = ["home-13"]
+dinner = ["home-14"]
+''' },
+  { file = '<home>\recipe-menu\menus\2026-W49.toml', text = '''
+# 2026-W49: 30 November to 6 December 2026
+week = "2026-W49"
+
+[monday]
+lunch = ["home-15"]
+dinner = ["home-16"]
+
+[tuesday]
+lunch = ["home-17"]
+dinner = ["home-18"]
+
+[wednesday]
+lunch = ["quick-01"]
+dinner = ["quick-02"]
+
+[thursday]
+lunch = ["quick-03"]
+dinner = ["quick-04"]
+
+[friday]
+lunch = ["quick-05"]
+dinner = ["quick-06"]
+
+[saturday]
+lunch = ["quick-07"]
+dinner = ["quick-08"]
+
+[sunday]
+lunch = ["quick-09"]
+dinner = ["quick-10"]
+''' },
+]
