@@ -20,12 +20,14 @@ class MenuFiles:
         catalog: The catalog.
         tag: The tag of ``--tag``, or ``None`` when the line gives none.
         ids: The recipe IDs, in the order of the listing.
+        listed: The weeks that the listing of ``menus/`` holds.
         menu: The week's menu.
     """
 
     catalog: Catalog
     tag: Tag | None
     ids: tuple[str, ...]
+    listed: frozenset[IsoWeek]
     menu: WeekMenu
 
 
@@ -82,7 +84,7 @@ def _find_tag(context: Context, catalog: Catalog, value: str | None) -> Tag | in
     return _unknown_tag(context, catalog, value) if tag is None else tag
 
 
-def _list_week(context: Context, week: IsoWeek) -> tuple[str, ...] | int:
+def _list_week(context: Context, week: IsoWeek) -> tuple[tuple[str, ...], frozenset[IsoWeek]] | int:
     """Lists the recipes and the menus, and looks for the week.
 
     Args:
@@ -90,8 +92,8 @@ def _list_week(context: Context, week: IsoWeek) -> tuple[str, ...] | int:
         week: The week.
 
     Returns:
-        The recipe IDs, or the exit code 1 after the first error or after ``NO_MENU`` for a
-        week that the listing of ``menus/`` lacks.
+        The recipe IDs and the weeks of the listing of ``menus/``, or the exit code 1 after the
+        first error or after ``NO_MENU`` for a week that the listing lacks.
     """
     ids, problems = list_recipe_ids(context.folder)
     code = _stop(context, problems)
@@ -104,7 +106,7 @@ def _list_week(context: Context, week: IsoWeek) -> tuple[str, ...] | int:
     if week not in weeks:
         context.err.write(f"{NO_MENU.render(context.lang, week=str(week))}\n")
         return 1
-    return tuple(ids)
+    return tuple(ids), frozenset(weeks)
 
 
 def read_menu_files(context: Context, week: IsoWeek, value: str | None) -> MenuFiles | int:
@@ -127,15 +129,16 @@ def read_menu_files(context: Context, week: IsoWeek, value: str | None) -> MenuF
     tag = _find_tag(context, catalog, value)
     if isinstance(tag, int):
         return tag
-    ids = _list_week(context, week)
-    if isinstance(ids, int):
-        return ids
+    listing = _list_week(context, week)
+    if isinstance(listing, int):
+        return listing
+    ids, listed = listing
     menu, problems = read_week_menu(context.folder, week, context.settings, frozenset(ids))
     code = _stop(context, problems)
     if code is not None:
         return code
     # The menu is None only after an error.
-    return MenuFiles(catalog, tag, ids, cast(WeekMenu, menu))
+    return MenuFiles(catalog, tag, ids, listed, cast(WeekMenu, menu))
 
 
 def read_candidates(context: Context, files: MenuFiles) -> tuple[str, ...] | int:

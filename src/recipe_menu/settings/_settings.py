@@ -10,6 +10,10 @@ from recipe_menu.settings._meal import Meal
 MIN_DISHES = 1
 MAX_DISHES = 10
 
+# The fewest and the most weeks that ``Settings.recent_weeks`` holds.
+MIN_RECENT_WEEKS = 0
+MAX_RECENT_WEEKS = 52
+
 # The place of each meal in ``Settings.dishes``, which is the order of ``Meal``.
 _MEAL_POSITIONS = {meal: position for position, meal in enumerate(Meal)}
 
@@ -74,14 +78,28 @@ def _check_editor(editor: object) -> None:
         raise ValueError("editor must not hold U+0000")
 
 
+def _check_recent_weeks(recent_weeks: object) -> None:
+    """Checks the recent weeks of a ``Settings``.
+
+    Args:
+        recent_weeks: The value of the field ``recent_weeks``.
+
+    Raises:
+        TypeError: ``recent_weeks`` is not an ``int``, or it is a ``bool``.
+        ValueError: ``recent_weeks`` is less than 0 or more than 52.
+    """
+    if isinstance(recent_weeks, bool) or not isinstance(recent_weeks, int):
+        raise TypeError("recent_weeks must be an int")
+    if not MIN_RECENT_WEEKS <= recent_weeks <= MAX_RECENT_WEEKS:
+        raise ValueError(f"recent_weeks must be from {MIN_RECENT_WEEKS} to {MAX_RECENT_WEEKS}")
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """The settings of a data folder: language, meals, servings, dishes, editor, and recent weeks.
 
     ``Settings()`` gives the defaults. Two settings are equal when their six fields are equal,
     and a ``Settings`` is hashable.
-
-    The mock leaves out the constructor's checks.
 
     Attributes:
         language: The language of the commands when the command line has no ``--lang``, or
@@ -137,6 +155,7 @@ class Settings:
             raise ValueError(f"servings must be from {MIN_SERVINGS} to {MAX_SERVINGS}")
         _check_dishes(self.dishes)
         _check_editor(self.editor)
+        _check_recent_weeks(self.recent_weeks)
 
     def dishes_for(self, meal: Meal) -> int:
         """Gives the number of dishes of a meal.
