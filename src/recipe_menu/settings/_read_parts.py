@@ -12,7 +12,12 @@ from recipe_menu.datafile import (
 )
 from recipe_menu.lang import Lang
 from recipe_menu.settings._meal import Meal
-from recipe_menu.settings._settings import MAX_DISHES, MIN_DISHES
+from recipe_menu.settings._settings import (
+    MAX_DISHES,
+    MAX_RECENT_WEEKS,
+    MIN_DISHES,
+    MIN_RECENT_WEEKS,
+)
 from recipe_menu.settings.messages import (
     DISHES,
     DISHES_NOT_1_TO_10,
@@ -23,6 +28,8 @@ from recipe_menu.settings.messages import (
     MEAL_N,
     MEALS,
     NO_MEALS,
+    RECENT_WEEKS,
+    RECENT_WEEKS_NOT_0_TO_52,
     SERVINGS,
     UNKNOWN_MEAL,
 )
@@ -166,3 +173,27 @@ def read_dishes(table: Mapping[str, object], report: Report) -> tuple[int, int, 
     found = {key: _read_dishes_of(key, number, report) for key, number in value.items()}
     breakfast, lunch, dinner = (found.get(meal.value) or 1 for meal in Meal)
     return breakfast, lunch, dinner
+
+
+def read_recent_weeks(table: Mapping[str, object], report: Report) -> int | None:
+    """Reads the ``recent_weeks`` of the file.
+
+    Args:
+        table: The table of the file.
+        report: Where the problem goes.
+
+    Returns:
+        The number of weeks, or ``None`` when the key is missing or its value is not an ``int``
+        from 0 to 52 (a ``bool`` is not), which gives ``RECENT_WEEKS_NOT_0_TO_52``.
+    """
+    if "recent_weeks" not in table:
+        return None
+    value = table["recent_weeks"]
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int)
+        or not MIN_RECENT_WEEKS <= value <= MAX_RECENT_WEEKS
+    ):
+        report.add(RECENT_WEEKS.to_bitext(), RECENT_WEEKS_NOT_0_TO_52)
+        return None
+    return value

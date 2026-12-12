@@ -7,6 +7,10 @@ from typing import cast
 from recipe_menu.app import Context, problem_lines
 from recipe_menu.catalog import Tag
 from recipe_menu.commands.suggest.messages import (
+    AFTER_ALL,
+    AFTER_ALL_OF_WEEKS,
+    AFTER_ALL_OF_WEEKS_WITH_TAG,
+    AFTER_ALL_WITH_TAG,
     CANNOT_FILL,
     CHANGED_NOTHING,
     FILLED,
@@ -15,6 +19,10 @@ from recipe_menu.commands.suggest.messages import (
     FILLED_WITH_TAG,
     KEPT,
     LEFT_BEHIND,
+    LEFT_OUT,
+    LEFT_OUT_OF_WEEKS,
+    LEFT_OUT_OF_WEEKS_WITH_TAG,
+    LEFT_OUT_WITH_TAG,
     NO_EMPTY_MEAL,
     NO_TWICE,
     RUN_SHOW,
@@ -28,6 +36,7 @@ from recipe_menu.commands.suggest.messages import (
 from recipe_menu.datafile import FileCreation, Problem
 from recipe_menu.lang import BiText
 from recipe_menu.menus import IsoWeek
+from recipe_menu.text import Plural, and_list
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,12 +48,21 @@ class Counts:
         filled: The number of empty meals that got dishes.
         kept: The number of meals that already had dishes.
         candidates_left: Whether drawn recipes are left that no remaining meal could take.
+        left_out: The number of recipes that were left out, each once.
+        left_weeks: The weeks whose menus name a left-out recipe, from the earliest to the latest.
+        after_all: The number of meals that got at least one left-out recipe.
+        after_weeks: The weeks of the left-out recipes that meals got, from the earliest to the
+            latest.
     """
 
     empty: int
     filled: int
     kept: int
     candidates_left: bool
+    left_out: int = 0
+    left_weeks: tuple[IsoWeek, ...] = ()
+    after_all: int = 0
+    after_weeks: tuple[IsoWeek, ...] = ()
 
 
 def _swap_hint(context: Context, week: IsoWeek, path: Path) -> str:
@@ -151,19 +169,74 @@ def fill_output(
         counts: The numbers that the output reports.
 
     Returns:
-        The lines of the table of the output, each ended by a line break.
+        The lines of the table of the output, each ended by a line break, with the left-out line
+        and the after-all line right after the first line when they apply.
     """
     first = _first_line(week, tag, counts.empty, counts.filled)
-    lines = [_head(context, first, counts.kept)]
+    lines = [_head(context, first, counts.kept), *_extra_lines(context, tag, counts)]
     if counts.filled < counts.empty:
         missing = counts.empty - counts.filled
         lines.append(_reason(context, tag, missing, counts.candidates_left))
     else:
+        if counts.kept == 0:
+            lines.append(NO_TWICE.render(context.lang))
         lines.append(RUN_SHOW.render(context.lang, week=str(week)))
         if counts.kept == 0:
-            lines.insert(1, NO_TWICE.render(context.lang))
             lines.append(_swap_hint(context, week, path))
     return "".join(f"{line}\n" for line in lines)
+
+
+def _weeks_line(
+    context: Context,
+    plurals: tuple[Plural, Plural, Plural, Plural],
+    tag: Tag | None,
+    count: int,
+    weeks: tuple[IsoWeek, ...],
+) -> str:
+    """Writes a line that names weeks: the left-out line or the after-all line.
+
+    Args:
+        context: The language.
+        plurals: The messages for one week, for more weeks, for one week with the tag, and for
+            more weeks with the tag.
+        tag: The tag of ``--tag``, or ``None``.
+        count: The number that picks the form of the message and fills ``{count}``.
+        weeks: The weeks to name, in the order of time.
+
+    Returns:
+        One line, without a line break.
+    """
+    values: dict[str, str | int | BiText] = {"count": count}
+    if len(weeks) == 1:
+        values["week"] = str(weeks[0])
+    else:
+        values["weeks"] = and_list(str(week) for week in weeks)
+    if tag is not None:
+        values["tag"] = tag.name
+    plural = plurals[(len(weeks) > 1) + 2 * (tag is not None)]
+    return plural.pick(count).render(context.lang, **values)
+
+
+def _extra_lines(context: Context, tag: Tag | None, counts: Counts) -> list[str]:
+    """Writes the left-out line and the after-all line, each when it applies.
+
+    Args:
+        context: The language.
+        tag: The tag of ``--tag``, or ``None``.
+        counts: The numbers that the output reports.
+
+    Returns:
+        The left-out line when ``counts.left_out`` is more than 0, then the after-all line when
+        ``counts.after_all`` is more than 0, each without a line break.
+    """
+    lines: list[str] = []
+    if counts.left_out > 0:
+        plurals = (LEFT_OUT, LEFT_OUT_OF_WEEKS, LEFT_OUT_WITH_TAG, LEFT_OUT_OF_WEEKS_WITH_TAG)
+        lines.append(_weeks_line(context, plurals, tag, counts.left_out, counts.left_weeks))
+    if counts.after_all > 0:
+        plurals = (AFTER_ALL, AFTER_ALL_OF_WEEKS, AFTER_ALL_WITH_TAG, AFTER_ALL_OF_WEEKS_WITH_TAG)
+        lines.append(_weeks_line(context, plurals, tag, counts.after_all, counts.after_weeks))
+    return lines
 
 
 def cannot_fill(context: Context, path: Path) -> str:

@@ -9,19 +9,20 @@ from recipe_menu.settings._read_parts import (
     read_dishes,
     read_language,
     read_meals,
+    read_recent_weeks,
     read_servings_key,
 )
 from recipe_menu.settings._settings import Settings
 
-_KEYS = ("language", "meals", "servings", "dishes", "editor")
+_KEYS = ("language", "meals", "servings", "dishes", "editor", "recent_weeks")
 
 
 def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, ...]]:
     """Reads ``settings.toml`` into a ``Settings``, and reports each problem with its place.
 
     Every key is optional. A missing key gives no problem and has its default: no language,
-    lunch and dinner, 2 servings, 1 dish for each meal, and the editor ``notepad``. The file
-    itself is required. No check gives a warning, and every problem has the file
+    lunch and dinner, 2 servings, 1 dish for each meal, the editor ``notepad``, and 2 recent
+    weeks. The file itself is required. No check gives a warning, and every problem has the file
     ``settings.toml``.
 
     Args:
@@ -34,11 +35,12 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         alone when the file is missing, cannot be read, is not UTF-8, or is not valid TOML.
         Otherwise it holds these problems, in this order: those of ``language``, then those of
         ``meals``, then those of ``servings``, then those of ``dishes``, then those of
-        ``editor``, and then the unknown keys in the file's order.
+        ``editor``, then those of ``recent_weeks``, and then the unknown keys in the file's order.
 
         The places are ``language``, ``meals``, ``meal N``, ``servings``, ``dishes``,
-        ``dishes of M``, and ``editor``, each with its Chinese name. The checks of ``language``,
-        all at the place ``language``: ``NOT_A_TEXT`` for a value that is not a text,
+        ``dishes of M``, ``editor``, and ``recent_weeks``, each with its Chinese name. The checks
+        of ``language``, all at the place ``language``: ``NOT_A_TEXT`` for a value that is not a
+        text,
         ``EMPTY_TEXT`` for an empty text or one with only whitespace, and
         ``LANGUAGE_NOT_EN_OR_ZH`` when the text, without whitespace at both ends, is neither
         ``en`` nor ``zh``, such as ``fr`` or ``EN``. The value ``language`` of the message is the
@@ -75,10 +77,14 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         quotation marks, and the words are the program and its options. The value ``key`` of
         ``NOT_A_TEXT`` and ``EMPTY_TEXT`` is ``editor``.
 
+        The check of ``recent_weeks``: ``RECENT_WEEKS_NOT_0_TO_52`` at ``recent_weeks`` for a
+        value that is not an ``int`` from 0 to 52 or is a ``bool``.
+
         The check of the top of the file: ``UNKNOWN_KEY`` with no place for each key other than
-        ``language``, ``meals``, ``servings``, ``dishes``, and ``editor``. Its value ``key`` is
-        the unknown key and its value ``keys`` is ``and_list`` of ``language``, ``meals``,
-        ``servings``, ``dishes``, and ``editor``, in the form for five keys.
+        ``language``, ``meals``, ``servings``, ``dishes``, ``editor``, and ``recent_weeks``. Its
+        value ``key`` is the unknown key and its value ``keys`` is ``and_list`` of ``language``,
+        ``meals``, ``servings``, ``dishes``, ``editor``, and ``recent_weeks``, in the form for
+        six keys.
     """
     table = read_toml(folder, folder.settings)
     if isinstance(table, Problem):
@@ -89,6 +95,7 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
     servings = read_servings_key(table, report)
     dishes = read_dishes(table, report)
     editor = read_editor(table, report)
+    recent_weeks = read_recent_weeks(table, report)
     report_unknown_keys(table, _KEYS, None, report)
     problems = tuple(report.problems)
     if problems:
@@ -99,5 +106,6 @@ def read_settings(folder: DataFolder) -> tuple[Settings | None, tuple[Problem, .
         "servings": servings,
         "dishes": dishes,
         "editor": editor,
+        "recent_weeks": recent_weeks,
     }
     return replace(Settings(), **{k: v for k, v in given.items() if v is not None}), problems
