@@ -1,6 +1,6 @@
-"""The function that turns a week menu into its shopping list."""
+"""The functions that turn week menus into their shopping list."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from fractions import Fraction
 
 from recipe_menu.catalog import Catalog, Category, Ingredient, Pantry
@@ -64,6 +64,44 @@ def build_shopping_list(
     dish_count = sum(len(slot.dishes) for slot in slots)
     groups, pantry_used = _arrange(kept, catalog, pantry, positions)
     return ShoppingList(menu.week, len(slots), dish_count, groups, pantry_used)
+
+
+def build_weeks_shopping_list(
+    menus: Sequence[WeekMenu],
+    recipes: Mapping[str, Recipe],
+    catalog: Catalog,
+    pantry: Pantry,
+) -> ShoppingList:
+    """Turns the menus of one or more weeks into one shopping list by the rules of one week.
+
+    An ingredient that several weeks use gets one line with the sums of all of them. The
+    function checks that ``menus`` is not empty and that its weeks strictly increase, before the
+    checks of ``build_shopping_list``. It reads no file, changes none of its arguments, and keeps
+    no state between calls.
+
+    The mock raises ``NotImplementedError``.
+
+    Args:
+        menus: The menus, as ``read_week_menu`` gave them with no error. At least one, and
+            their weeks strictly increase.
+        recipes: The recipe of each ID that a dish of the menus names, as for
+            ``build_shopping_list``.
+        catalog: The catalog that the recipes and the pantry were read with.
+        pantry: The pantry, as ``read_pantry`` gave it with ``catalog``.
+
+    Returns:
+        A ``ShoppingList`` built by the steps of ``build_shopping_list`` over the slots of all
+        the menus, the menus in their order. ``meal_count`` is the number of slots of all the
+        menus that hold at least one dish, and ``dish_count`` is the number of dishes in all of
+        them. ``week`` is ``menus[0].week``, and ``weeks`` is the tuple of the weeks of the
+        menus, in their order. For one menu, the list equals ``build_shopping_list(menu,
+        recipes, catalog, pantry)``.
+
+    Raises:
+        ValueError: ``menus`` is empty, or its weeks do not strictly increase. Or one of the
+            errors of ``build_shopping_list`` over the dishes of all the menus.
+    """
+    raise NotImplementedError
 
 
 def _check_pantry(pantry: Pantry, positions: Mapping[Ingredient, int]) -> None:

@@ -120,18 +120,22 @@ class DataFolder:
         _check_name(week)
         return self.menus / f"{week}.toml"
 
-    def shopping_file(self, week: str) -> Path:
-        r"""Gives the file of a week's shopping list.
+    def shopping_file(self, week: str, *more: str) -> Path:
+        r"""Gives the file of the shopping list of one or more weeks.
+
+        The mock checks only ``week``, ignores ``more``, and gives the path of ``week`` alone.
 
         Args:
-            week: An ISO week as a file name writes it, such as ``2026-W47``.
+            week: The first ISO week as a file name writes it, such as ``2026-W47``.
+            *more: The names of the other weeks, each greater as text than the name before it.
 
         Returns:
-            ``root / "shopping" / f"{week}.md"``.
+            ``root / "shopping" / f"{name}.md"``, where ``name`` is ``"+".join((week, *more))``.
 
         Raises:
-            ValueError: ``week`` is empty, is ``.`` or ``..``, or holds ``/``, ``\``, ``:``,
-                or U+0000.
+            ValueError: ``week`` or a name of ``more`` is empty, is ``.`` or ``..``, or holds
+                ``/``, ``\``, ``:``, or U+0000, or a name of ``more`` is not greater as text
+                than the name before it.
         """
         _check_name(week)
         return self.shopping / f"{week}.md"
