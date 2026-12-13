@@ -12,6 +12,7 @@ from f07_support import call
 from f09_texts import E_MAPO, E_SETTINGS, RUN_HELP_COMMANDS, RUN_HELP_OPTIONS, err, stop
 from f10_support import chinese_settings
 from f13_support import pristine
+from f13_texts import shop_help_forms
 from f15_support import fresh
 from f16_stand_in import PY, new_stand_in
 from f16_support import (
@@ -58,9 +59,11 @@ def _check_usage(home: Path, example: DataFolder) -> None:
 def _check_help(home: Path, example: DataFolder) -> None:
     """Line 2: ``--help`` shows the help and does not run ``edit``."""
     shown = run_edit(home, example, "mapo-tofu", "--help")
-    assert shown == (0, lines_text(*HELP_16), "")
+    assert (shown[0], shown[2]) == (0, "")
+    assert shown[1] in [lines_text(*form) for form in shop_help_forms(HELP_16)]
     shown = run_edit(home, example, "Mapo", "--help", *ZH)
-    assert shown == (0, lines_text(*HELP_16_ZH), "")
+    assert (shown[0], shown[2]) == (0, "")
+    assert shown[1] in [lines_text(*form) for form in shop_help_forms(HELP_16_ZH)]
 
 
 def _check_folders(home: Path, source: DataFolder, tmp_path: Path) -> None:

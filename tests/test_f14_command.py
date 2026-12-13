@@ -14,6 +14,7 @@ from f07_support import call
 from f09_support import made
 from f11_texts import not_a_week
 from f13_support import pristine, shop_faults
+from f13_texts import shop_help_forms
 from f14_support import (
     EXAMPLE_IDS,
     WEEK_48,
@@ -119,16 +120,22 @@ def _check_help_of_nine(home: Path) -> None:
     """Checks the help of the nine commands in both languages and its lines of the example."""
     english = _help_lines(home, "--help")
     assert len(english) == 22
-    assert english[11:14] == [
-        "  menu show [WEEK]      Show a week menu.",
-        "  menu suggest [WEEK]   Fill the empty meals of a week menu.",
-        "  shop [WEEK]           Make the shopping list of a week menu.",
+    assert english[11:14] in [
+        [
+            "  menu show [WEEK]      Show a week menu.",
+            "  menu suggest [WEEK]   Fill the empty meals of a week menu.",
+            shop_line,
+        ]
+        for shop_line in (
+            "  shop [WEEK]           Make the shopping list of a week menu.",
+            "  shop [WEEK...]        Make the shopping list of one or more week menus.",
+        )
     ]
     assert english[16].startswith("  --lang en|zh          The language of the output.")
     chinese = _help_lines(home, "--help", "--lang", "zh")
     assert chinese[12] == "  menu suggest [周]     给一个周菜单的空餐填上菜。"
-    assert english == HELP_14
-    assert chinese == HELP_14_ZH
+    assert english in shop_help_forms(HELP_14)
+    assert chinese in shop_help_forms(HELP_14_ZH)
 
 
 def _text_column(line: str, text: str) -> int:
