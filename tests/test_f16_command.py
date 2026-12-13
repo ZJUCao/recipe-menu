@@ -10,6 +10,7 @@ from f05_support import make_home
 from f05_texts import lines_text
 from f07_support import call
 from f13_support import pristine
+from f13_texts import shop_help_forms
 from f14_support import FrontSource
 from f15_support import fresh
 from f16_stand_in import PY, new_stand_in
@@ -72,8 +73,12 @@ def test_f16_t01_the_command_has_its_fields_its_help_line_and_its_unknown_id_lin
     """The example of 2.1: the fields, the whole help in both languages, and the unknown ID."""
     home = make_home(tmp_path)
     _check_fields()
-    assert call(home, ["--help"]) == (0, lines_text(*HELP_16), "")
-    assert call(home, ["--help", "--lang", "zh"]) == (0, lines_text(*HELP_16_ZH), "")
+    english = call(home, ["--help"])
+    assert (english[0], english[2]) == (0, "")
+    assert english[1] in [lines_text(*form) for form in shop_help_forms(HELP_16)]
+    chinese = call(home, ["--help", "--lang", "zh"])
+    assert (chinese[0], chinese[2]) == (0, "")
+    assert chinese[1] in [lines_text(*form) for form in shop_help_forms(HELP_16_ZH)]
     _check_unknown_id(home, example_folder)
 
 

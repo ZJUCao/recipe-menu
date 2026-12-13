@@ -16,7 +16,7 @@ from f09_texts import E_NO_CATALOG, EN, out, stop
 from f11_texts import not_a_week, not_a_week_zh
 from f13_blocks import block_a
 from f13_support import old_list, shop_faults
-from f13_texts import FILE_47, PROTOTYPE_FILE, shop_47, shop_47_zh
+from f13_texts import FILE_47, PROTOTYPE_FILE, shop_47, shop_47_zh, shop_help_forms
 from recipe_menu.app import Argument, Arguments, Context, FolderUse, UsageError
 from recipe_menu.commands.shop import SHOP_COMMAND
 from recipe_menu.datafile import DataFolder
@@ -45,10 +45,28 @@ GOOD_WEEKS = [(), ("this",), ("next",), ("2026-W47",), ("2026-W53",), ("0001-W01
 def _check_fields() -> None:
     """Checks the fields of ``SHOP_COMMAND``."""
     assert SHOP_COMMAND.words == ("shop",)
-    assert SHOP_COMMAND.usage == BiText("shop [WEEK]", "shop [周]")
-    assert SHOP_COMMAND.help_line.render(Lang.EN) == "Make the shopping list of a week menu."
-    assert SHOP_COMMAND.help_line.render(Lang.ZH) == "生成一个周菜单的购物清单。"
-    assert SHOP_COMMAND.argument == Argument(Message("WEEK", "周"), required=False)
+    week = Message("WEEK", "周")
+    sets = [
+        (
+            BiText("shop [WEEK]", "shop [周]"),
+            ("Make the shopping list of a week menu.", "生成一个周菜单的购物清单。"),
+            Argument(week, required=False),
+        ),
+        (
+            BiText("shop [WEEK...]", "shop [周...]"),
+            (
+                "Make the shopping list of one or more week menus.",
+                "生成一个或多个周菜单的购物清单。",
+            ),
+            Argument(week, required=False, repeats=True),
+        ),
+    ]
+    shown = (
+        SHOP_COMMAND.usage,
+        (SHOP_COMMAND.help_line.render(Lang.EN), SHOP_COMMAND.help_line.render(Lang.ZH)),
+        SHOP_COMMAND.argument,
+    )
+    assert shown in sets
     assert SHOP_COMMAND.options == ()
     assert SHOP_COMMAND.folder is FolderUse.READ
 
@@ -78,8 +96,12 @@ def _check_example(example: DataFolder, home: Path) -> None:
     assert "\r" not in text
     assert [path.name for path in example.shopping.iterdir()] == ["2026-W47.md"]
     assert file.read_bytes() == FILE_47
-    assert call(home, ["--help"], commands=V01_COMMANDS) == (0, HELP_EN, "")
-    assert call(home, ["--help", "--lang", "zh"], commands=V01_COMMANDS) == (0, HELP_ZH, "")
+    english = call(home, ["--help"], commands=V01_COMMANDS)
+    assert (english[0], english[2]) == (0, "")
+    assert english[1] in [lines_text(*form) for form in shop_help_forms(HELP_EN.splitlines())]
+    chinese = call(home, ["--help", "--lang", "zh"], commands=V01_COMMANDS)
+    assert (chinese[0], chinese[2]) == (0, "")
+    assert chinese[1] in [lines_text(*form) for form in shop_help_forms(HELP_ZH.splitlines())]
     context, stdout, stderr = new_context(Lang.EN, example)
     with pytest.raises(UsageError):
         SHOP_COMMAND.run(context, Arguments(("2026-W99",)))
@@ -99,23 +121,33 @@ def _check_real_help(home: Path) -> None:
     specs = [
         (
             ["--help"],
-            "  shop [WEEK] ",
-            "Make the shopping list of a week menu.",
+            [
+                ("  shop [WEEK] ", "Make the shopping list of a week menu."),
+                ("  shop [WEEK...] ", "Make the shopping list of one or more week menus."),
+            ],
             "The language of the output. Default: the settings, else English.",
         ),
         (
             ["--help", "--lang", "zh"],
-            "  shop [周] ",
-            "生成一个周菜单的购物清单。",
+            [
+                ("  shop [周] ", "生成一个周菜单的购物清单。"),
+                ("  shop [周...] ", "生成一个或多个周菜单的购物清单。"),
+            ],
             "输出语言。默认：设置里的语言，否则英文。",
         ),
     ]
-    for argv, head, text, lang_text in specs:
+    for argv, forms, lang_text in specs:
         code, shown, error = call(home, argv)
         assert (code, error) == (0, "")
         lines = shown.splitlines()
-        shop_line = next((line for line in lines if line.startswith(head)), None)
-        assert shop_line is not None, f"no line of shop starting with {head!r} in {argv}"
+        found = [
+            (line, text)
+            for line in lines
+            for head, text in forms
+            if line.startswith(head) and line.endswith(text)
+        ]
+        assert len(found) == 1, f"{len(found)} lines of shop in {argv}, expected 1"
+        shop_line, text = found[0]
         lang_line = next((line for line in lines if line.startswith("  --lang en|zh")), None)
         assert lang_line is not None, f"no line of --lang in the help of {argv}"
         assert _text_column(shop_line, text) == _text_column(lang_line, lang_text)

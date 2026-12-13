@@ -10,6 +10,7 @@ from f05_texts import lines_text
 from f07_support import AFTER, expect, snapshot
 from f09_support import at
 from f13_support import pristine
+from f13_texts import shop_help_forms
 from f15_support import pipe_module, plain
 from f16_stand_in import PY, StandIn, new_stand_in, on_path
 from f16_support import (
@@ -164,15 +165,15 @@ def test_f16_t27_edit_writes_no_file_and_only_the_editor_changes_the_recipe(
 
 def _early_ends(home: Path, root: Path, base: str) -> None:
     """Line 3: refusals and an editor that is not found change nothing."""
-    help_text = (0, lines_text(*HELP_16), "")
+    help_texts = [(0, lines_text(*form), "") for form in shop_help_forms(HELP_16)]
     lines = (
-        (("mapo",), result(1, err=PROTO_UNKNOWN)),
-        (("Mapo",), result(2, err=[not_a_recipe_id("Mapo")[0]])),
-        (("tomato-egg", "--help"), help_text),
+        (("mapo",), [result(1, err=PROTO_UNKNOWN)]),
+        (("Mapo",), [result(2, err=[not_a_recipe_id("Mapo")[0]])]),
+        (("tomato-egg", "--help"), help_texts),
     )
     for argv, wanted in lines:
         before = _snapshots(home)
-        assert run_edit(home, None, *argv) == wanted, argv
+        assert run_edit(home, None, *argv) in wanted, argv
         assert _snapshots(home) == before, argv
     write(root / "settings.toml", base + 'editor = "no-such-editor-f16"\n')
     before = _snapshots(home)

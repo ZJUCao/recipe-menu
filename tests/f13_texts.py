@@ -4,14 +4,17 @@ Every text is written out as a literal, so a test reads no message of ``shop`` o
 and no prototype file. The two outputs and the file of the Chinese run are those of the F13
 prototype, the file of an English run follows the F13 design, and each output ends with the full
 path of the list file. The module also holds the lines of a week with no dish, of a failed save,
-and of a parent that is not a folder. Nothing here calls an interface of F13 when the module is
-imported. At import the module holds lists of texts, two byte strings, and functions. The texts
-of a problem of the readers and of its stop lines are in ``f07_texts`` and ``f09_texts``.
+and of a parent that is not a folder. It holds the four lines of ``shop`` of F18 for a help, with
+the function that gives a help in its F13 form and in its F18 form. Nothing here calls an
+interface of F13 when the module is imported. At import the module holds texts, lists and tables
+of texts, two byte strings, and functions. The texts of a problem of the readers and of its stop
+lines are in ``f07_texts`` and ``f09_texts``.
 """
 
 from pathlib import Path
 
 from f05_texts import Msg, lines_text
+from recipe_menu.text import display_width
 
 # ---------------------------------------------------------------- the example week 2026-W47
 
@@ -209,6 +212,60 @@ def shop_left(path: Path | str, msg: Msg, temp: Path | str) -> list[str]:
 def shop_left_zh(path: Path | str, msg: Msg, temp: Path | str) -> list[str]:
     """Gives the three lines of a failure in Chinese when ``temp`` could not be removed."""
     return [str(path), f"  {msg[1]}", f"没有保存文件，但 shop 没能删除 {temp}。请删除它。"]
+
+
+# ---------------------------------------------------------------- the line of shop in a help
+
+# The line of ``shop`` of F18 (design 2.1), for a help whose second column starts after 21 columns
+# and after 24 columns, in English and in Chinese.
+SHOP_HELP_18_EN_21 = "  shop [WEEK...]     Make the shopping list of one or more week menus."
+SHOP_HELP_18_ZH_21 = "  shop [周...]       生成一个或多个周菜单的购物清单。"
+SHOP_HELP_18_EN_24 = "  shop [WEEK...]        Make the shopping list of one or more week menus."
+SHOP_HELP_18_ZH_24 = "  shop [周...]          生成一个或多个周菜单的购物清单。"
+
+_SHOP_HEADS = (
+    ("  shop [WEEK] ", "Make the shopping list of a week menu."),
+    ("  shop [周] ", "生成一个周菜单的购物清单。"),
+)
+_SHOP_LINES_18 = {
+    (0, 21): SHOP_HELP_18_EN_21,
+    (1, 21): SHOP_HELP_18_ZH_21,
+    (0, 24): SHOP_HELP_18_EN_24,
+    (1, 24): SHOP_HELP_18_ZH_24,
+}
+
+
+def shop_help_forms(help_lines: list[str]) -> tuple[list[str], list[str]]:
+    """Gives the two forms of a help: as it is, and with the line of ``shop`` of F18.
+
+    The first form is ``help_lines`` as given, with the line of ``shop`` of F13. The second form is
+    the same lines with that one line replaced by the line of ``shop`` of F18 at the same column.
+
+    Args:
+        help_lines: The lines of a help, with the line of ``shop`` of F13, in English or in Chinese.
+
+    Returns:
+        The lines as given, and the lines with the line of ``shop`` of F18.
+
+    Raises:
+        AssertionError: The help holds no line of ``shop`` of F13, or more than one, or the second
+            column of the line starts after neither 21 nor 24 columns.
+    """
+    found = [
+        (index, language)
+        for index, line in enumerate(help_lines)
+        for language, (head, text) in enumerate(_SHOP_HEADS)
+        if line.startswith(head) and line.endswith(text)
+    ]
+    assert len(found) == 1, f"{len(found)} lines of shop of F13 in the help, expected 1"
+    index, language = found[0]
+    text = _SHOP_HEADS[language][1]
+    line = help_lines[index]
+    column = display_width(line[: len(line) - len(text)])
+    assert column in (21, 24), f"the text of shop starts after {column} columns: {line!r}"
+    changed = list(help_lines)
+    changed[index] = _SHOP_LINES_18[(language, column)]
+    return list(help_lines), changed
 
 
 def parent(folder: str) -> Msg:

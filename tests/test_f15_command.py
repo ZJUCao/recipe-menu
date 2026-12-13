@@ -7,6 +7,7 @@ from pathlib import Path
 from f05_support import copy_example, make_home
 from f05_texts import lines_text
 from f07_support import call
+from f13_texts import shop_help_forms
 from f14_support import FrontSource
 from f15_blocks import BASE_FILE, HELP_15, HELP_15_ZH
 from f15_support import BASE, TEN_COMMANDS, fresh, listing, recipe_names
@@ -80,9 +81,13 @@ def test_f15_t01_the_add_command_is_described_and_the_help_lists_it(
     _check_fields()
     _check_example_run(example_folder)
     assert len(HELP_15) == len(HELP_15_ZH) == 23
-    assert call(home, ["--help"], commands=TEN_COMMANDS) == (0, lines_text(*HELP_15), "")
+    english = call(home, ["--help"], commands=TEN_COMMANDS)
+    assert (english[0], english[2]) == (0, "")
+    assert english[1] in [lines_text(*form) for form in shop_help_forms(HELP_15)]
     zh_argv = ["--help", "--lang", "zh"]
-    assert call(home, zh_argv, commands=TEN_COMMANDS) == (0, lines_text(*HELP_15_ZH), "")
+    chinese = call(home, zh_argv, commands=TEN_COMMANDS)
+    assert (chinese[0], chinese[2]) == (0, "")
+    assert chinese[1] in [lines_text(*form) for form in shop_help_forms(HELP_15_ZH)]
     _check_real_help(home, ["--help"], "  search WORD... ", ADD_HELP[0], LANG_TEXT_EN)
     _check_real_help(home, zh_argv, "  search 词... ", ADD_HELP[1], LANG_TEXT_ZH)
 
