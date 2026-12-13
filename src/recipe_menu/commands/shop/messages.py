@@ -15,8 +15,8 @@ WEEK_ARGUMENT: Final[Message] = Message("WEEK", "周")
 
 # The line of the command in the help.
 SHOP_HELP: Final[Message] = Message(
-    "Make the shopping list of a week menu.",
-    "生成一个周菜单的购物清单。",
+    "Make the shopping list of one or more week menus.",
+    "生成一个或多个周菜单的购物清单。",
 )
 
 # The heading of the list in the terminal.
@@ -56,6 +56,12 @@ FILE_TITLE: Final[Message] = Message("Shopping list for {week}", "{week} 购物�
 FILE_DATES: Final[Message] = Message(
     "{dates}: {meals}, {dishes}.",
     "{dates}：{meals}，{dishes}。",
+)
+
+# The error for more different weeks than one list takes.
+TOO_MANY_WEEKS: Final[Message] = Message(
+    "Name at most {limit} different weeks for one list, not {number}.",
+    "一份清单最多写 {limit} 个不同的周，这里写了 {number} 个。",
 )
 
 # The last line of a failed save.

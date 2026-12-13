@@ -126,35 +126,46 @@ class ShoppingGroup:
 
 @dataclass(frozen=True, slots=True)
 class ShoppingList:
-    """The shopping list of one week.
+    """The shopping list of one or more weeks.
 
-    It holds the week, the number of meals and of dishes, the lines grouped by category in the
-    catalog's order, and the pantry ingredients that the menu uses. ``build_shopping_list``
-    gives it, and the ``shop`` command writes it. Two lists are equal when their five fields are
-    equal, and a ``ShoppingList`` is hashable. A ``ShoppingList`` holds no catalog, so it cannot
-    check the order of ``groups`` and ``pantry_used``. ``build_shopping_list`` gives that order.
-    The constructor checks its other values, as Raises gives them.
+    It holds the first week, the number of meals and of dishes, the lines grouped by category in
+    the catalog's order, the pantry ingredients that the menus use, and all the weeks.
+    ``build_shopping_list`` and ``build_weeks_shopping_list`` give it, and the ``shop`` command
+    writes it. Two lists are equal when their six fields are equal, and a ``ShoppingList`` is
+    hashable. The constructor turns an empty ``weeks`` into ``(week,)``. A ``ShoppingList`` holds
+    no catalog, so it cannot check the order of ``groups`` and ``pantry_used``.
+    ``build_shopping_list`` and ``build_weeks_shopping_list`` give that order. The constructor
+    checks its other values, as Raises gives them.
+
+    The mock keeps the values as given and leaves out the constructor's checks.
 
     Attributes:
-        week: The week of the menu.
-        meal_count: The number of meals of the week that hold at least one dish. 0 or more, and
-            at most ``dish_count``. 0 only when ``dish_count`` is 0. Not a ``bool``.
-        dish_count: The number of dishes of the week. 0 or more. Not a ``bool``.
+        week: The first week of the list.
+        meal_count: The number of meals of all the weeks of the list that hold at least one dish.
+            0 or more, and at most ``dish_count``. 0 only when ``dish_count`` is 0. Not a
+            ``bool``.
+        dish_count: The number of dishes of all the weeks of the list. 0 or more. Not a ``bool``.
         groups: One group for each category that has a line, in the catalog's order of
             categories. No two groups have equal categories. Empty when ``dish_count`` is 0.
-        pantry_used: The pantry's ingredients that the menu uses, by category in the catalog's
+        pantry_used: The pantry's ingredients that the menus use, by category in the catalog's
             order and then in the catalog's order of ingredients. Empty when ``dish_count`` is
             0. No ingredient appears twice in ``pantry_used`` and the lines of ``groups``
             together.
+        weeks: The weeks whose menus the list covers, in the order of time. Empty, the default,
+            or a tuple whose first week equals ``week`` and whose weeks strictly increase. The
+            constructor turns an empty tuple into ``(week,)``.
 
     Raises:
         TypeError: ``week`` is not an ``IsoWeek``, ``meal_count`` or ``dish_count`` is not an
             ``int`` or is a ``bool``, ``groups`` is not a tuple of ``ShoppingGroup`` values, or
-            ``pantry_used`` is not a tuple of ``Ingredient`` values.
+            ``pantry_used`` is not a tuple of ``Ingredient`` values, or ``weeks`` is not a tuple of
+            ``IsoWeek`` values.
         ValueError: ``meal_count`` or ``dish_count`` is less than 0, ``meal_count`` is more than
             ``dish_count``, ``meal_count`` is 0 and ``dish_count`` is not, ``dish_count`` is 0
             and ``groups`` or ``pantry_used`` is not empty, two groups have equal categories, or
             an ingredient appears twice in ``pantry_used`` and the lines of ``groups`` together.
+            ``weeks`` is not empty, and its first week does not equal ``week`` or its weeks do
+            not strictly increase.
     """
 
     week: IsoWeek
@@ -162,6 +173,7 @@ class ShoppingList:
     dish_count: int
     groups: tuple[ShoppingGroup, ...]
     pantry_used: tuple[Ingredient, ...]
+    weeks: tuple[IsoWeek, ...] = ()
 
     def __post_init__(self) -> None:
         """Checks the fields, as the class doc comment gives them.

@@ -1,8 +1,9 @@
-"""The ISO week, the dates of a week, and the week of a command-line argument."""
+"""The ISO week, the dates of one or more weeks, and the week of a command-line argument."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -173,3 +174,27 @@ def week_from_argument(text: str | None, today: date) -> IsoWeek | None:
     if text == "next":
         return IsoWeek.of(today + timedelta(days=_DAYS_IN_WEEK))
     return IsoWeek.parse(text)
+
+
+def weeks_date_range(weeks: Sequence[IsoWeek]) -> BiText:
+    """Writes the dates of one or more weeks as one text in both languages.
+
+    A week starts a new run unless its Monday is 7 days after the Monday of the week before it,
+    so a run crosses a new year. Each run is written from its first Monday to its last Sunday
+    with the templates of ``IsoWeek.date_range``, and the first case that applies picks the
+    template. The text is ``and_list`` of the runs, in their order. So one week gives its
+    ``date_range``.
+
+    The mock raises ``NotImplementedError``.
+
+    Args:
+        weeks: The weeks, in the order of time. At least one, and they strictly increase.
+
+    Returns:
+        A ``BiText`` with both languages set.
+
+    Raises:
+        TypeError: ``weeks`` holds an item that is not an ``IsoWeek``.
+        ValueError: ``weeks`` is empty, or its weeks do not strictly increase.
+    """
+    raise NotImplementedError
